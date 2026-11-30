@@ -82,6 +82,12 @@ Incoming snapshots wait while any staged changes exist. Unrelated staged changes
 may still be committed while a conflict remains, but automatic commit waits
 until no conflicts exist.
 
+If file sync reports that a device is up to date but Arhiv still shows a
+conflict resolved on another device, check for staged changes on the device
+still showing the conflict. Even an untouched automatic merge draft blocks
+Arhiv from importing the synced resolution until the local staging set is
+empty.
+
 See [Merge conflicts](../specs/merge-conflicts.md).
 
 ## 6. Back up and restore

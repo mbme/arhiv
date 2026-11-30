@@ -46,9 +46,11 @@ Specs own command contracts; guides and runbooks own task walkthroughs.
 - [Architecture decisions](adr/README.md): significant choices,
   alternatives, and consequences, with status per decision.
 - [Personal device management](proposals/personal-device-management.md): draft
-  proposal for pairing, removal, device authorization, and recovery.
+  proposal for pairing, known peers, local sync settings, and recovery.
 - [P2P synchronization](proposals/p2p-sync.md): draft proposal for connections,
-  transfer, and merge between authorized devices.
+  transfer, and merge between devices that enable sync for each other.
+- [Explicit conflict resolution](proposals/explicit-conflict-resolution.md):
+  draft proposal for reviewing merges before staging them.
 - [Backlog](../BACKLOG.md): uncommitted ideas.
 - Research: [lifestreams](research/modern-lifestream-research-report.md) and
   [personal information management](research/pim-beyond-lifestream-research-report.md).

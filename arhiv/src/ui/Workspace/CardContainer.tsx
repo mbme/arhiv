@@ -6,12 +6,15 @@ import { IconButton } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { FORM_VIEWPORT_CLASSNAME } from '../components/Form/Form';
 import { useCardContext } from './controller';
+import { useCardTarget } from './cardTargets';
 
 type CardContainerProps = {
   children: JSXChildren;
   leftToolbar?: JSXChildren;
   rightToolbar?: JSXChildren;
-  title?: JSXChildren;
+  title?: string;
+  /** Custom toolbar rendering for a nonempty title; navigation still uses the text. */
+  toolbarTitle?: JSXChildren;
   showTitleOnScroll?: boolean;
   skipBack?: boolean;
   skipClose?: boolean;
@@ -22,12 +25,15 @@ export function CardContainer({
   leftToolbar,
   rightToolbar,
   title,
+  toolbarTitle,
   showTitleOnScroll = false,
   skipBack,
   skipClose,
   className,
 }: CardContainerProps) {
   const { card, controller } = useCardContext();
+  const label = title || 'Untitled card';
+  const cardRef = useCardTarget(card.id, label);
 
   const restored = card.restored;
   const openTime = card.openTime;
@@ -65,10 +71,16 @@ export function CardContainer({
   );
 
   return (
-    <div className="card-container flex flex-col">
+    <div
+      className="card-container flex flex-col"
+      ref={cardRef}
+      role="group"
+      aria-label={label}
+      tabIndex={-1}
+    >
       <div className="card-toolbar">
         <div className="card-toolbar-left">{leftToolbar}</div>
-        <div className="card-toolbar-title">{showTitle && title}</div>
+        <div className="card-toolbar-title">{showTitle && title && (toolbarTitle ?? title)}</div>
         <div className="card-toolbar-right">
           {hasStackedCards && !skipBack && (
             <IconButton

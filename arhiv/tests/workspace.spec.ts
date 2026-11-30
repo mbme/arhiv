@@ -7,6 +7,7 @@ import {
   type ArhivUIConfig,
   type DocumentDTO,
   type DocumentId,
+  type DocumentLockKey,
 } from '../src/ui/dto';
 
 const origin = 'http://arhiv.localhost';
@@ -22,6 +23,12 @@ const note: DocumentDTO = {
   snapshotsCount: 1,
   hasConflict: false,
   isStaged: false,
+};
+const secondNote: DocumentDTO = {
+  ...note,
+  id: '10000000-0000-0000-0000-000000000002' as DocumentId,
+  title: 'Second note',
+  data: { title: 'Second note' },
 };
 const config: ArhivUIConfig = {
   basePath: '',
@@ -46,8 +53,14 @@ const config: ArhivUIConfig = {
 
 const responses: Partial<Record<APIRequest['typeName'], APIResponse>> = {
   CountConflicts: { typeName: 'CountConflicts', conflictsCount: 0 },
-  ListDocuments: { typeName: 'ListDocuments', documents: [note], hasMore: false, total: 1 },
-  GetDocument: { typeName: 'GetDocument', ...note },
+  ListDocuments: {
+    typeName: 'ListDocuments',
+    documents: [note, secondNote],
+    hasMore: false,
+    total: 2,
+  },
+  LockDocument: { typeName: 'LockDocument', lockKey: 'test-lock' as DocumentLockKey },
+  UnlockDocument: { typeName: 'UnlockDocument' },
 };
 
 test.beforeEach(async ({ page }) => {
@@ -75,7 +88,13 @@ test.beforeEach(async ({ page }) => {
         });
       case '/api': {
         const request = route.request().postDataJSON() as APIRequest;
-        const response = responses[request.typeName];
+        const document =
+          request.typeName === 'GetDocument'
+            ? [note, secondNote].find(({ id }) => id === request.id)
+            : undefined;
+        const response = document
+          ? { typeName: 'GetDocument', ...document }
+          : responses[request.typeName];
         return response
           ? route.fulfill({ json: response })
           : route.fulfill({ status: 400, body: `Unexpected RPC: ${request.typeName}` });
@@ -126,4 +145,82 @@ test('dismissing erase confirmation returns focus to the document menu button', 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(menuButton).toBeFocused();
+});
+
+test('open cards and keyboard navigation preserve an unsaved edit', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.goto(`${origin}/?id=${note.id}`);
+  const draft = 'Unsaved title';
+  const first = page.getByRole('group', { name: note.title, exact: true });
+  const second = page.getByRole('group', { name: secondNote.title, exact: true });
+  const title = first.getByRole('textbox', { name: /^title/ });
+
+  await title.fill(draft);
+  await page.keyboard.press('Control+k');
+  await page.getByRole('dialog', { name: 'Search' }).getByText(secondNote.title).click();
+  await expect(second).toBeVisible();
+
+  await page.getByRole('button', { name: 'Open cards' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem')).toHaveText([note.title, secondNote.title]);
+  await menu.getByRole('menuitem', { name: note.title }).click();
+  await expect(first).toBeFocused();
+  await expect(first).toBeInViewport({ ratio: 0.9 });
+  await page.keyboard.press('h');
+  await expect(first).toBeFocused();
+  await page.keyboard.press('l');
+  await expect(second).toBeFocused();
+  await expect(second).toBeInViewport({ ratio: 0.9 });
+  await page.keyboard.press('l');
+  await expect(second).toBeFocused();
+  await page.keyboard.press('h');
+  await expect(first).toBeFocused();
+  await expect(title).toHaveValue(draft);
+
+  await title.focus();
+  await page.keyboard.press('End');
+  await page.keyboard.press('l');
+  await expect(title).toBeFocused();
+  await expect(title).toHaveValue(`${draft}l`);
+
+  await page.getByRole('button', { name: 'Open cards' }).click();
+  await page.keyboard.press('l');
+  await expect(menu).toBeVisible();
+  await expect(second).not.toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+
+  await page.keyboard.press('Control+n');
+  const newDocument = page.getByRole('dialog', { name: 'Create new document' });
+  await expect(newDocument.getByRole('searchbox')).toBeFocused();
+  await page.keyboard.press('l');
+  await expect(newDocument.getByRole('searchbox')).toBeFocused();
+  await expect(newDocument.getByRole('searchbox')).toHaveValue('l');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('navigation').getByRole('button', { name: 'More actions' }).click();
+  await menu.getByRole('menuitem', { name: 'Keyboard shortcuts' }).click();
+  const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(help.getByText('Next open card')).toBeVisible();
+});
+
+test('card shortcuts work immediately after restoring the workspace', async ({ page }) => {
+  await page.goto(origin);
+  const search = page.getByRole('dialog', { name: 'Search' });
+  const first = page.getByRole('group', { name: note.title, exact: true });
+  const second = page.getByRole('group', { name: secondNote.title, exact: true });
+
+  for (const title of [note.title, secondNote.title]) {
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await search.getByText(title, { exact: true }).click();
+    await expect(search).toBeHidden();
+  }
+  await expect(second).toBeVisible();
+
+  await page.reload();
+  await expect(first).toBeVisible();
+  await expect(second).toBeVisible();
+  await expect(page.locator('body')).toBeFocused();
+  await page.keyboard.press('l');
+  await expect(first).toBeFocused();
 });

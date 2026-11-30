@@ -204,7 +204,8 @@ export function ProjectCard({
           {document.hasConflict && CONFLICT_INDICATOR}
         </>
       }
-      title={<DocumentTitle documentType={document.documentType} title={document.title} />}
+      title={document.title}
+      toolbarTitle={<DocumentTitle documentType={document.documentType} title={document.title} />}
       showTitleOnScroll
       rightToolbar={
         <>

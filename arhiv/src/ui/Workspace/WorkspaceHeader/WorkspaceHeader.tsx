@@ -1,14 +1,20 @@
-import { startTransition } from 'react';
+import { startTransition, useState } from 'react';
 import { ASSET_DOCUMENT_TYPE, ERASED_DOCUMENT_TYPE, NOTE_DOCUMENT_TYPE } from '../../dto';
 import { ALL_DOCUMENT_TYPES } from '../../utils/schema';
 import { withoutItems } from '../../utils/index';
-import { useKeydown, useSignal } from '../../utils/hooks';
+import { useSignal } from '../../utils/hooks';
 import { RPC } from '../../utils/network';
 import { useAppController } from '../../controller';
 import { SuspenseCacheProvider } from '../../components/SuspenseCacheProvider';
 import { Button } from '../../components/Button';
 import { DropdownMenu } from '../../components/DropdownMenu';
 import { DocumentPicker } from '../../components/DocumentPicker';
+import { OpenCard } from '../cardTargets';
+import {
+  OpenCardsMenu,
+  useWorkspaceShortcuts,
+  WorkspaceShortcutsHelp,
+} from '../WorkspaceNavigation';
 import { NewDocumentDialog } from './NewDocumentDialog';
 import { CommitButton } from './CommitButton';
 import { ConflictsButton } from './ConflictsButton';
@@ -21,35 +27,46 @@ const SEARCH_DOCUMENT_TYPES = withoutItems(
   ASSET_DOCUMENT_TYPE,
 );
 
-export function WorkspaceHeader() {
+export function WorkspaceHeader({
+  workspace,
+  openCards,
+}: {
+  workspace: HTMLElement | null;
+  openCards: OpenCard[];
+}) {
   const app = useAppController();
 
   const [showSearchDialog, initialSearchQuery] = useSignal(app.workspace.$showSearchDialog);
   const showNewDocumentDialog = useSignal(app.workspace.$showNewDocumentDialog);
   const showExportKeyDialog = useSignal(app.workspace.$showExportKeyDialog);
+  const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
 
-  useKeydown(document.body, (e) => {
-    // Search with Ctrl-K
-    if (e.ctrlKey && e.code === 'KeyK' && !showSearchDialog) {
-      e.preventDefault();
-      startTransition(() => {
-        app.workspace.showSearchDialog();
-      });
-    }
-
-    // Create new document with Ctrl-N
-    if (e.ctrlKey && e.code === 'KeyN' && !showNewDocumentDialog) {
-      e.preventDefault();
-      app.workspace.showNewDocumentDialog();
-    }
+  function openSearch() {
+    startTransition(() => {
+      app.workspace.showSearchDialog();
+    });
+  }
+  useWorkspaceShortcuts(workspace, openCards, {
+    search: () => {
+      if (!showSearchDialog) {
+        openSearch();
+      }
+    },
+    newDocument: () => {
+      if (!showNewDocumentDialog) {
+        app.workspace.showNewDocumentDialog();
+      }
+    },
   });
 
   return (
     <SuspenseCacheProvider cacheId="workspace-header">
-      <nav className="fixed inset-x-0 top-0 z-20 var-bg-secondary-color xs:px-4 flex flex-row gap-4 xs:gap-8">
+      <nav className="fixed inset-x-0 top-0 z-20 var-bg-secondary-color xs:px-4 flex flex-row gap-2 md:gap-8">
         <OutdatedChecker />
 
         <div className="mr-auto" />
+
+        {openCards.length > 0 && <OpenCardsMenu cards={openCards} />}
 
         <ConflictsButton
           onClick={() => {
@@ -89,15 +106,7 @@ export function WorkspaceHeader() {
           />
         )}
 
-        <Button
-          variant="text"
-          leadingIcon="search-catalog"
-          onClick={() => {
-            startTransition(() => {
-              app.workspace.showSearchDialog();
-            });
-          }}
-        >
+        <Button variant="text" leadingIcon="search-catalog" onClick={openSearch}>
           <span className="hidden md:inline" title="Ctrl-K">
             Search
           </span>
@@ -137,6 +146,14 @@ export function WorkspaceHeader() {
           <ExportKeyDialog
             onCancel={() => {
               app.workspace.hideExportKeyDialog();
+            }}
+          />
+        )}
+
+        {showShortcutsHelp && (
+          <WorkspaceShortcutsHelp
+            onHide={() => {
+              setShowShortcutsHelp(false);
             }}
           />
         )}
@@ -189,6 +206,13 @@ export function WorkspaceHeader() {
               icon: 'x',
               onClick: () => {
                 app.workspace.closeAll();
+              },
+            },
+
+            {
+              text: 'Keyboard shortcuts',
+              onClick: () => {
+                setShowShortcutsHelp(true);
               },
             },
 

@@ -4,9 +4,11 @@ import { Icon, IconVariant } from './Icon';
 import { IconButton } from './Button';
 
 type MenuItem = {
+  key?: string;
   text: string;
   icon?: IconVariant;
   alarming?: boolean;
+  disabled?: boolean;
   onClick: Callback;
 };
 
@@ -14,16 +16,24 @@ export type DropdownOptions = ReadonlyArray<MenuItem | false>;
 
 type DropdownMenuProps = {
   icon?: IconVariant;
+  label?: string;
   options: DropdownOptions;
   align: 'bottom-left' | 'bottom-right';
+  onOpenChangeComplete?: Menu.Root.Props['onOpenChangeComplete'];
 };
 
-export function DropdownMenu({ icon = 'more', align, options }: DropdownMenuProps) {
+export function DropdownMenu({
+  icon = 'more',
+  label = 'More actions',
+  align,
+  options,
+  onOpenChangeComplete,
+}: DropdownMenuProps) {
   return (
-    <Menu.Root>
+    <Menu.Root onOpenChangeComplete={onOpenChangeComplete}>
       <Menu.Trigger
         render={<IconButton icon={icon} size="lg" />}
-        aria-label="More actions"
+        aria-label={label}
         className="data-popup-open:var-item-active-bg-color"
       />
       <Menu.Portal>
@@ -37,10 +47,12 @@ export function DropdownMenu({ icon = 'more', align, options }: DropdownMenuProp
               (option, index) =>
                 option && (
                   <Menu.Item
-                    key={index}
+                    key={option.key ?? index}
                     render={<button type="button" />}
                     nativeButton
+                    disabled={option.disabled}
                     className={cx('flex items-center gap-5 cursor-pointer px-4 py-2 text-left', {
+                      'cursor-default opacity-50': option.disabled,
                       'var-active-color data-highlighted:var-item-active-bg-color':
                         !option.alarming,
                       'text-red-700 data-highlighted:bg-red-300': option.alarming,

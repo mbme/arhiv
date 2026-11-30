@@ -6,9 +6,13 @@ type Props = {
   title: string;
 };
 export function DocumentTitle({ documentType, title }: Props) {
+  if (!documentType) {
+    return title;
+  }
+
   return (
     <span title={`${documentType.toUpperCase()} ${title}`}>
-      {documentType && <DocumentIcon className="size-4 mr-1 mb-1" documentType={documentType} />}
+      <DocumentIcon className="size-4 mr-1 mb-1" documentType={documentType} />
       {title}
     </span>
   );

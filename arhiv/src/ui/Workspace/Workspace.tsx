@@ -8,6 +8,7 @@ import { RefClickHandlerContext } from '../components/Ref';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { QueryError } from '../components/QueryError';
 import { Card, CardContextProvider, throwBadCardVariant } from './controller';
+import { RegisterCardTarget, useOpenCards } from './cardTargets';
 import { CatalogCard } from './CatalogCard';
 import { NewDocumentCard } from './NewDocumentCard';
 import { DocumentCardContainer } from './DocumentCard';
@@ -30,6 +31,7 @@ export function Workspace() {
 
   const app = useAppController();
   const cards = useSignal(app.workspace.$cards);
+  const { openCards, register } = useOpenCards(cards);
 
   useEffect(() => {
     const documentId = getQueryParam('id');
@@ -41,17 +43,19 @@ export function Workspace() {
 
   return (
     <RefClickHandlerContext.Provider value={app.workspace.openDocument}>
-      <div className="workspace-cards" ref={setWrapperEl}>
-        <WorkspaceHeader />
+      <RegisterCardTarget.Provider value={register}>
+        <div className="workspace-cards" ref={setWrapperEl}>
+          <WorkspaceHeader workspace={wrapperEl} openCards={openCards} />
 
-        {cards.map((card) => (
-          <CardContextProvider key={card.id} card={card}>
-            <SuspenseCacheProvider cacheId={card.id}>
-              <ErrorBoundary renderError={renderError}>{renderCard(card)}</ErrorBoundary>
-            </SuspenseCacheProvider>
-          </CardContextProvider>
-        ))}
-      </div>
+          {cards.map((card) => (
+            <CardContextProvider key={card.id} card={card}>
+              <SuspenseCacheProvider cacheId={card.id}>
+                <ErrorBoundary renderError={renderError}>{renderCard(card)}</ErrorBoundary>
+              </SuspenseCacheProvider>
+            </CardContextProvider>
+          ))}
+        </div>
+      </RegisterCardTarget.Provider>
 
       <ImagePasteHandler
         onSuccess={(documentId) => {

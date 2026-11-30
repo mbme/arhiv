@@ -1,22 +1,18 @@
 @layer components {
   .modal-container {
-    [aria-hidden='true'] {
-      display: none;
-    }
-
-    @apply fixed z-50 inset-0 flex flex-col bg-zinc-800/90;
+    @apply relative z-50;
   }
 
   .modal-overlay {
-    @apply fixed z-10 inset-0;
+    @apply fixed inset-0 bg-zinc-800/90;
   }
 
   .modal-dialog-container {
-    @apply fixed inset-0 flex flex-col items-center justify-start z-20;
+    @apply pointer-events-none fixed inset-0 flex flex-col items-center justify-start;
   }
 
   .modal-dialog {
-    @apply z-10 mx-auto rounded-md shadow-md var-card-width var-bg-color flex flex-col;
+    @apply pointer-events-auto mx-auto rounded-md shadow-md var-card-width var-bg-color flex flex-col;
 
     margin-top: 1rem;
     max-height: calc(100% - 2rem);

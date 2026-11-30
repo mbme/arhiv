@@ -29,7 +29,7 @@ export type CatalogInfo = {
 };
 
 type CatalogProps = {
-  autofocus?: boolean;
+  autofocus?: boolean | 'dialog';
   className?: string;
   filter: Filter;
   query: string;

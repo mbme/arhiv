@@ -67,7 +67,7 @@ export function ExportKeyForm({ onSuccess }: Props) {
           required
           minLength={window.CONFIG.minPasswordLength}
           autoComplete="off"
-          autoFocus
+          data-dialog-autofocus
         />
       </label>
 

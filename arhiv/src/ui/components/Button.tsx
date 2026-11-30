@@ -1,4 +1,4 @@
-import { forwardRef, useRef } from 'react';
+import { type ComponentPropsWithoutRef, forwardRef, useRef } from 'react';
 import { Callback, cx, px } from '../utils/index';
 import { JSXChildren } from '../utils/jsx';
 import { Icon, IconVariant } from './Icon';
@@ -78,31 +78,25 @@ export function Button({
   );
 }
 
-type IconButtonProps = {
-  className?: string;
-  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+type IconButtonProps = Omit<ComponentPropsWithoutRef<'button'>, 'children'> & {
   icon: IconVariant;
   size?: 'sm' | 'md' | 'lg' | 'xl';
-  title?: string;
-  disabled?: boolean;
 };
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { className, icon, onClick, size = 'md', title, disabled },
+  { className, icon, size = 'md', type = 'button', ...props },
   ref,
 ) {
   return (
     <button
       ref={ref}
-      type="button"
+      type={type}
       className={cx(className, 'icon-btn', {
         'p-1': size === 'sm',
         'p-3': size === 'md',
         'p-2': size === 'lg',
         'p-4': size === 'xl',
       })}
-      onClick={onClick}
-      title={title}
-      disabled={disabled}
+      {...props}
     >
       <Icon
         variant={icon}

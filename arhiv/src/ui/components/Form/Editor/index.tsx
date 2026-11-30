@@ -240,7 +240,6 @@ export function Editor({
 
       {showPicker && (
         <DocumentPicker
-          hideOnSelect
           onSelected={({ id, documentType, data }) => {
             editorRef.current?.replaceSelections((value) =>
               createLink(createRefUrl(id), value, canPreview(documentType, data)),

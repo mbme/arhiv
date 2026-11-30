@@ -99,7 +99,7 @@ export function NewDocumentDialog({ onNewDocument, onAssetCreated, onCancel }: P
     <Dialog innerRef={setRootEl} onHide={onCancel} title="Create new document">
       <SearchInput
         className="mb-8"
-        autofocus
+        autofocus="dialog"
         initialValue=""
         placeholder="Filter actions"
         onSearch={setFilter}

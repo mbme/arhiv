@@ -21,7 +21,7 @@ export function AssetUrlDialog({ onConfirm, onCancel }: Props) {
             placeholder="Enter URL"
             className="grow"
             autoComplete="off"
-            autoFocus
+            data-dialog-autofocus
           />
 
           <Button type="submit" variant="primary">

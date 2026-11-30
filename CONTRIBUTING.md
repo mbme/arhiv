@@ -26,6 +26,14 @@ just check
 
 Focused checks are available as `just check-rs` and `just check-ts`.
 
+The optional browser tests run the built UI in the system Chromium
+(`/usr/bin/chromium`) with a mocked API. No Playwright browser download is
+needed, and the tests do not start Arhiv or access local records.
+
+```sh
+npm run test:browser --workspace arhiv
+```
+
 Start the development server and UI watchers with:
 
 ```sh

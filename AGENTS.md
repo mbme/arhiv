@@ -101,6 +101,9 @@ in that area:
 - Keep outbound network/download workflows in `arhiv`; `baza` owns completed local files, encrypted blob storage, schema rules, staging, and other core database behavior.
 - Prefer pure-Rust libraries; avoid dependencies that require C/C++ code or native libraries unless explicitly approved.
 - Use readable, exact release tags for external GitHub Actions; do not SHA-pin them because SHA pinning is unnecessary for this project.
+- Prefer native HTML for simple UI controls. Use Base UI for composite controls that need managed focus, keyboard navigation, or popup positioning. Keep styling in Arhiv's shared components.
+- Use shadcn/ui as a reference for component patterns; keep Arhiv's own theme and shared component APIs.
+- Use Lucide for new generic UI icons. Keep document-type icon choices centralized in `arhiv/src/ui/components/DocumentIcon.tsx`.
 
 ### Runtime and tooling
 

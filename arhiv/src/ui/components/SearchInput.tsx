@@ -4,7 +4,7 @@ import { useDebouncedCallback } from '../utils/hooks';
 import { Icon } from './Icon';
 
 type SearchInputProps = {
-  autofocus?: boolean;
+  autofocus?: boolean | 'dialog';
   initialValue: string;
   onSearch: (query: string) => void;
   busy?: boolean;
@@ -25,7 +25,7 @@ export function SearchInput({
   const [inputEl, setInputEl] = useState<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (inputEl && autofocus) {
+    if (inputEl && autofocus === true) {
       inputEl.focus();
     }
   }, [inputEl, autofocus]);
@@ -48,7 +48,8 @@ export function SearchInput({
         type="search"
         name="pattern"
         className="w-full pl-10"
-        autoFocus={autofocus || undefined}
+        autoFocus={autofocus === true}
+        data-dialog-autofocus={autofocus === 'dialog' ? '' : undefined}
         defaultValue={initialValue}
         onChange={(e) => {
           onSearchDebounced(e.currentTarget.value);

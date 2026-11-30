@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { DocumentType } from '../dto';
 import { Dialog } from './Dialog';
 import { Catalog, CatalogInfo, DocumentInfo, Filter } from './Catalog/Catalog';
@@ -9,7 +9,6 @@ type Props = {
   documentTypes?: DocumentType[];
   onSelected: (info: DocumentInfo) => void;
   onCancel: () => void;
-  hideOnSelect?: boolean;
   title?: string;
   onCreateNote?: (title: string) => void;
   onConvertToCard?: (info: CatalogInfo) => void;
@@ -20,14 +19,11 @@ export function DocumentPicker({
   documentTypes: initialDocumentTypes = [],
   onSelected,
   onCancel,
-  hideOnSelect,
   title,
   onCreateNote,
   onConvertToCard,
   initialQuery = '',
 }: Props) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-
   const [filter, setFilter] = useState<Filter>({
     documentTypes: initialDocumentTypes,
   });
@@ -36,13 +32,12 @@ export function DocumentPicker({
 
   return (
     <Dialog
-      innerRef={dialogRef}
       title={title || `Pick ${filter.documentTypes.join(', ') || 'document'}`}
       onHide={onCancel}
       contentClassName="px-3 pb-0"
     >
       <Catalog
-        autofocus
+        autofocus="dialog"
         filter={filter}
         query={query}
         page={page}
@@ -51,17 +46,7 @@ export function DocumentPicker({
         onFilterChange={(filter) => {
           setFilter(filter);
         }}
-        onDocumentSelected={(info) => {
-          if (!dialogRef.current) {
-            throw new Error('dialog element is missing');
-          }
-
-          if (hideOnSelect) {
-            dialogRef.current.setAttribute('hidden', '');
-          }
-
-          onSelected(info);
-        }}
+        onDocumentSelected={onSelected}
         onCreateNote={onCreateNote}
         onConvertToCard={onConvertToCard}
       />

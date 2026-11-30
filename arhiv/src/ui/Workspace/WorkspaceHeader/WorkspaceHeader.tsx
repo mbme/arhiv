@@ -109,7 +109,6 @@ export function WorkspaceHeader() {
           <DocumentPicker
             title="Search"
             documentTypes={SEARCH_DOCUMENT_TYPES}
-            hideOnSelect
             onSelected={(info) => {
               app.workspace.hideSearchDialog();
               app.workspace.openDocument(info.id, true);

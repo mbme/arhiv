@@ -56,7 +56,7 @@ in that area:
 - Preserve server single-instance lock and port-discovery semantics in `arhiv/src/server/server_lock.rs` and adjacent startup code.
 - Treat certificate generation/trust flow as security-sensitive; desktop and Android verify/pin server cert material.
 - Keep Android `minSdk` in `arhiv-android/app/build.gradle` aligned with `android_platform_version` in `justfile`.
-- Keep Electron runtime versions aligned across dev and Arch packaging: `arhiv-desktop/package.json`, `package-lock.json`, `PKGBUILD.template`, and `arhiv-desktop/arhiv-desktop` must move together.
+- Keep Electron runtime versions aligned across dev and Arch packaging: `arhiv-desktop/package.json`, `pnpm-lock.yaml`, `PKGBUILD.template`, and `arhiv-desktop/arhiv-desktop` must move together.
 
 ## High-risk areas
 

@@ -10,22 +10,22 @@ android_platform_version := "30"
 alias c := check
 
 arhiv *PARAMS:
-  npm run build --workspace arhiv
+  pnpm --filter ./arhiv run build
   DEV_ARHIV_ROOT="{{root}}" SERVER_PORT=8443 cargo run -p arhiv-cli --bin arhiv {{PARAMS}}
 
 run:
-  cd arhiv; npm run clean; tmux new-session -s arhiv \
+  cd arhiv; pnpm run clean; tmux new-session -s arhiv \
      'DEV_ARHIV_ROOT={{root}} SERVER_PORT=8443 RUST_LOG={{debug_log_level}} BROWSER=chromium cargo run -p arhiv-cli --bin arhiv server --browser' \; \
-     split-window -h 'npm run watch:js' \; \
-     split-window 'npm run watch:css' \; \
+     split-window -h 'pnpm run watch:js' \; \
+     split-window 'pnpm run watch:css' \; \
      select-pane -t 0
 
 desktop *ARGS:
   #!/usr/bin/env bash
   set -euxo pipefail
 
-  npm run build --workspace arhiv
-  npm run build --workspace arhiv-desktop
+  pnpm --filter ./arhiv run build
+  pnpm --filter ./arhiv-desktop run build
 
   export DEV_ARHIV_ROOT={{root}}
   export SERVER_PORT=8443
@@ -36,7 +36,7 @@ desktop *ARGS:
   export ARHIV_BIN="{{justfile_directory()}}/target/debug/arhiv"
   export ELECTRON_OZONE_PLATFORM_HINT=wayland
 
-  npm run start --workspace arhiv-desktop -- {{ARGS}}
+  pnpm --filter ./arhiv-desktop run start {{ARGS}}
 
 print-version:
   @echo $(git describe --abbrev=0 --tags --always)
@@ -70,23 +70,23 @@ arch-install:
   rm -f *.pkg.tar.zst
   rm PKGBUILD
 
-_prod-npm-build:
-  npm run prod:build --workspace arhiv
+_prod-ui-build:
+  pnpm --filter ./arhiv run prod:build
 
-prod-build: _prod-npm-build
+prod-build: _prod-ui-build
   ARHIV_VERSION=$(just _print-long-version) \
   CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS="-Ctarget-cpu=${ARHIV_LINUX_TARGET_CPU:-x86-64-v3} -Clink-arg=-fuse-ld=lld" \
   cargo build --frozen --release --target x86_64-unknown-linux-gnu --features production-mode -p arhiv-cli --bin arhiv
 
-prod-build-windows: _prod-npm-build
+prod-build-windows: _prod-ui-build
   ARHIV_VERSION=$(just _print-long-version) \
   cargo build --frozen --release --target x86_64-pc-windows-gnu --features production-mode -p arhiv-cli --bin arhiv
 
 prod-build-desktop:
-  npm run prod:build --workspace arhiv-desktop
+  pnpm --filter ./arhiv-desktop run prod:build
 
 # install the Arhiv CLI locally using Cargo
-cargo-install: _prod-npm-build
+cargo-install: _prod-ui-build
   ARHIV_VERSION=$(just _print-long-version) \
   RUSTFLAGS="-Ctarget-cpu=native -Clink-arg=-fuse-ld=lld" \
   cargo install --path arhiv-cli --bin arhiv --features production-mode
@@ -97,20 +97,20 @@ check-rs:
   cargo test
 
 check-ts:
-  npm run check
+  pnpm run check
 
 check: check-rs check-ts
 
 fmt:
   cargo fmt
-  npm run fmt
+  pnpm run fmt
 
 clean-all:
   cargo clean
   cargo clean --release
   rm -rf .log
 
-_prepare_to_building_android_libs: _prod-npm-build
+_prepare_to_building_android_libs: _prod-ui-build
   rm -rf arhiv-android/app/src/main/jniLibs
   mkdir arhiv-android/app/src/main/jniLibs
 

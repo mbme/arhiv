@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 use std::io::Write;
-use std::process;
 use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, bail};
@@ -89,22 +88,6 @@ pub fn run_js_script(script: impl AsRef<str>, args: Vec<&str>) -> Result<String>
             err_str
         );
         bail!("failed to run js script: exit code {}", output.status)
-    }
-}
-
-pub fn run_npm<'a>(commands: impl AsRef<[&'a str]>) {
-    let commands = commands.as_ref();
-    let command_status = Command::new("npm")
-        .args(commands)
-        .status()
-        .expect("failed to run npm command");
-
-    if !command_status.success() {
-        println!(
-            "cargo:warning=npm {} exit status is {command_status}",
-            commands.join(" ")
-        );
-        process::exit(1);
     }
 }
 

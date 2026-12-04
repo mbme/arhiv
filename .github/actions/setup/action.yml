@@ -38,12 +38,15 @@ runs:
       shell: bash
       run: cargo fetch --locked
 
+    - name: Use pnpm
+      uses: pnpm/action-setup@v6.1.1
+
     - name: Use Node.js
       uses: actions/setup-node@v7.0.0
       with:
         node-version: '24'
-        cache: npm
+        cache: pnpm
 
     - name: Install JS modules
       shell: bash
-      run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci
+      run: pnpm install --frozen-lockfile

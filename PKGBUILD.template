@@ -10,7 +10,7 @@ depends=(dbus)
 optdepends=(
     'electron43: to run Arhiv desktop app'
 )
-makedepends=(git cargo lld nodejs npm)
+makedepends=(git cargo lld nodejs pnpm)
 options=(!buildflags !debug) # some of the build flags seem to break linking with native libs sqlite & libwebp
 
 export RUSTUP_TOOLCHAIN=stable
@@ -26,7 +26,7 @@ pkgver() {
 prepare() {
   cd ..
 
-  npm ci
+  pnpm install --frozen-lockfile
   cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
 }
 

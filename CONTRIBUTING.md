@@ -5,7 +5,7 @@
 The local and CI builds use:
 
 - Rust and Cargo;
-- Node.js 24 and npm;
+- Node.js 24 and the pnpm version pinned in the root `package.json`;
 - `just` as the command runner;
 - LLD as the Rust linker; and
 - the DBus development library on Linux for system-keyring support.
@@ -13,7 +13,7 @@ The local and CI builds use:
 Install JavaScript dependencies from the repository root:
 
 ```sh
-npm install
+pnpm install --frozen-lockfile
 ```
 
 ## Checks and local development
@@ -31,7 +31,7 @@ The optional browser tests run the built UI in the system Chromium
 needed, and the tests do not start Arhiv or access local records.
 
 ```sh
-npm run test:browser --workspace arhiv
+pnpm --filter ./arhiv run test:browser
 ```
 
 Start the development server and UI watchers with:

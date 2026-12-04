@@ -7,14 +7,11 @@
   "author": "mbme",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
-  "workspaces": [
-    "arhiv",
-    "arhiv-desktop"
-  ],
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
-    "check": "npm run compiler-errors --workspaces && npm run fmt:check:root && npm run check-fmt --workspaces && npm run lint:root && npm run lint --workspaces -- --report-unused-disable-directives-severity error && npm run test --workspaces && npm run check-android-config",
-    "fmt": "npm run fmt:root && npm run fmt --workspaces",
-    "fmt:check": "npm run fmt:check:root && npm run check-fmt --workspaces",
+    "check": "pnpm -r run compiler-errors && pnpm run fmt:check && pnpm run lint:root && pnpm -r run lint --report-unused-disable-directives-severity error && pnpm -r run test && pnpm run check-android-config",
+    "fmt": "pnpm run fmt:root && pnpm -r run fmt",
+    "fmt:check": "pnpm run fmt:check:root && pnpm -r run check-fmt",
     "fmt:root": "oxfmt .oxlintrc.json .oxlintrc.shared.json arhiv/.oxlintrc.json arhiv-desktop/.oxlintrc.json scripts/",
     "fmt:check:root": "oxfmt --check .oxlintrc.json .oxlintrc.shared.json arhiv/.oxlintrc.json arhiv-desktop/.oxlintrc.json scripts/",
     "lint:root": "oxlint scripts/",

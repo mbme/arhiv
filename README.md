@@ -41,10 +41,10 @@ Arhiv also accepts pasted data produced by the
 CLI and Android builds are available from
 [GitHub Releases](https://github.com/mbme/arhiv/releases).
 
-Install the CLI from this checkout:
+Install the CLI from this checkout with [the development tools](CONTRIBUTING.md#development-environment):
 
 ```sh
-npm install
+pnpm install --frozen-lockfile
 just cargo-install
 ```
 

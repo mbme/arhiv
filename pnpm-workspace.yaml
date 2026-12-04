@@ -1,0 +1,12 @@
+packages:
+  - arhiv
+  - arhiv-desktop
+
+allowBuilds:
+  # Tailwind uses the platform prebuild; this script only builds from source.
+  '@parcel/watcher': false
+  esbuild: true
+
+permissions:
+  '@tanstack/react-hotkeys':
+    skills: false

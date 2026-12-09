@@ -34,6 +34,7 @@ attackers, security goals, and residual risks; the specs own detailed controls.
 - [Storage upgrade](runbooks/storage-upgrade.md): upgrade preflight, required
   validation, failure handling, and rollback.
 - [Contributing](../CONTRIBUTING.md): development, checks, builds, and releases.
+- [UI design](../DESIGN.md): workspace patterns and visual guidance for building screens.
 - [Android](../arhiv-android/README.md): platform build, install, and debugging.
 - [Agent guide](../AGENTS.md): agent instructions, commands, and safety boundaries.
 

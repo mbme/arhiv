@@ -13,11 +13,8 @@ import {
 import { Icon, IconVariant } from './Icon';
 import { isCollection } from '../utils/schema';
 
-type Props = {
-  documentType: DocumentType;
-  className?: string;
-};
-export function DocumentIcon({ documentType, className }: Props) {
+/** Select the shared document icon for both inline displays and menu items. */
+export function getDocumentIconVariant(documentType: DocumentType): IconVariant {
   let variant: IconVariant = isCollection(documentType) ? 'file-cabinet' : 'file';
 
   if (documentType === NOTE_DOCUMENT_TYPE) {
@@ -56,5 +53,15 @@ export function DocumentIcon({ documentType, className }: Props) {
     variant = 'erase-document';
   }
 
-  return <Icon variant={variant} className={className} />;
+  return variant;
+}
+
+export function DocumentIcon({
+  documentType,
+  className,
+}: {
+  documentType: DocumentType;
+  className?: string;
+}) {
+  return <Icon variant={getDocumentIconVariant(documentType)} className={className} />;
 }

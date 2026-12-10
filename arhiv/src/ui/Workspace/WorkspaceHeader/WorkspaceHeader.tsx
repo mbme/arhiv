@@ -9,7 +9,7 @@ import { DropdownMenu } from '../../components/DropdownMenu';
 import type { CardsController } from '../CardsController';
 import { OpenCard } from '../cardTargets';
 import { NamedWorkspace } from '../WorkspaceController';
-import { OpenCardsMenu, useWorkspaceShortcuts } from '../WorkspaceNavigation';
+import { OpenCardsDialog, useWorkspaceShortcuts } from '../WorkspaceNavigation';
 import { NewDocumentDialog } from './NewDocumentDialog';
 import { CommitButton } from './CommitButton';
 import { ConflictsButton } from './ConflictsButton';
@@ -37,6 +37,7 @@ export function WorkspaceHeader({
   // Results belong to the workspace that opened the dialog, even after a switch.
   const [searchTarget, setSearchTarget] = useState<CardsController | null>(null);
   const [newDocumentTarget, setNewDocumentTarget] = useState<CardsController | null>(null);
+  const [showOpenCards, setShowOpenCards] = useState(false);
 
   function openSearch() {
     startTransition(() => {
@@ -59,6 +60,9 @@ export function WorkspaceHeader({
         openNewDocument();
       }
     },
+    openCards: () => {
+      setShowOpenCards(true);
+    },
   });
 
   return (
@@ -67,12 +71,22 @@ export function WorkspaceHeader({
         <div className="mr-auto flex min-w-0 items-center gap-0.5 sm:gap-2 lg:gap-3">
           {workspaceButton}
           {openCards.length > 0 && (
-            <OpenCardsMenu
-              cards={openCards}
-              onCloseCards={() => {
-                active.controller.closeAll();
+            <Button
+              variant="quiet"
+              size="compact"
+              leadingIcon="panels-top-left"
+              title={`Open cards (${openCards.length}) · Ctrl+O`}
+              aria-label="Open cards"
+              aria-haspopup="dialog"
+              aria-keyshortcuts="Control+O"
+              onClick={() => {
+                setShowOpenCards(true);
               }}
-            />
+            >
+              <span className="text-xs tabular-nums" aria-hidden="true">
+                {openCards.length}
+              </span>
+            </Button>
           )}
         </div>
 
@@ -147,6 +161,19 @@ export function WorkspaceHeader({
           <CommitButton />
           {appMenu}
         </div>
+
+        {showOpenCards && (
+          <OpenCardsDialog
+            cards={openCards}
+            onHide={() => {
+              setShowOpenCards(false);
+            }}
+            onCloseCards={() => {
+              setShowOpenCards(false);
+              active.controller.closeAll();
+            }}
+          />
+        )}
 
         {newDocumentTarget && (
           <NewDocumentDialog

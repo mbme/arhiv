@@ -94,7 +94,10 @@ test('switching resumes reading and keeps an existing edit exclusive to its card
   await firstTitle.fill('Unfinished edit');
   const second = page.getByRole('group', { name: secondNote.title, exact: true });
   await page.getByRole('button', { name: 'Open cards' }).click();
-  await page.getByRole('menuitem', { name: secondNote.title }).click();
+  await page
+    .getByRole('dialog', { name: 'Open cards' })
+    .getByRole('button', { name: secondNote.title })
+    .click();
   await expect(second).toBeInViewport({ ratio: 0.9 });
   const readingPane = second.locator('.card-content');
   const readingPosition = 450;
@@ -287,17 +290,19 @@ test('opening and closing cards from the header only affects the active workspac
 
   const header = page.getByRole('navigation');
   const openCards = header.getByRole('button', { name: 'Open cards' });
-  const menu = page.getByRole('menu');
+  const dialog = page.getByRole('dialog', { name: 'Open cards' });
   await openCards.click();
-  await expect(menu.getByRole('menuitem')).toHaveText([secondNote.title, 'Close cards']);
-  await menu.getByRole('menuitem', { name: 'Close cards' }).click();
+  await expect(dialog.getByRole('button', { name: secondNote.title })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: note.title, exact: true })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Close cards', exact: true }).click();
   await expect(openCards).toHaveCount(0);
   await expect(page.getByRole('group', { name: secondNote.title, exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'General', exact: true }).click();
   await expect(page.getByRole('group', { name: note.title, exact: true })).toBeVisible();
   await openCards.click();
-  await expect(menu.getByRole('menuitem')).toHaveText([note.title, 'Close cards']);
+  await expect(dialog.getByRole('button', { name: note.title, exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: secondNote.title })).toHaveCount(0);
 });
 
 test('an upload opens its result in the workspace where it started', async ({ page }) => {

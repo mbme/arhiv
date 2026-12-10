@@ -27,6 +27,7 @@ export function NewDocumentCard() {
   return (
     <CardContainer
       title={`New ${documentType || 'document'}`}
+      documentType={documentType}
       rightToolbar={
         <>
           <Button variant="simple" onClick={onCancel}>

@@ -79,6 +79,7 @@ export function EditableCard({
         </>
       }
       title={document.title}
+      documentType={document.documentType}
       toolbarTitle={<DocumentTitle documentType={document.documentType} title={document.title} />}
       showTitleOnScroll
       rightToolbar={

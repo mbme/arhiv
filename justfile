@@ -8,6 +8,9 @@ debug_log_level := "debug,h2=info,rustls=info,i18n_embed=warn,arhiv::support::ht
 # WARN: the --platform MUST match minSdk from build.gradle
 android_platform_version := "30"
 
+ui_browser_out := justfile_directory() / "arhiv/dist/browser-test"
+ui_desktop_smoke_out := justfile_directory() / "arhiv/dist/desktop-smoke"
+
 alias c := check
 
 arhiv *PARAMS:
@@ -60,8 +63,8 @@ arch-install:
   rm -f *.pkg.tar.zst
   rm PKGBUILD
 
-_prod-ui-build:
-  pnpm --filter ./arhiv run prod:build
+_prod-ui-build out_dir=env("ARHIV_UI_OUT_DIR", ""):
+  ARHIV_UI_OUT_DIR="{{out_dir}}" pnpm --filter ./arhiv run prod:build
 
 prod-build: _prod-ui-build
   ARHIV_VERSION=$(just _print-long-version) \
@@ -90,8 +93,13 @@ check-ts:
   pnpm run check
 
 # Run browser tests, optionally filtered by file name.
-test-ui *ARGS:
-  pnpm --filter ./arhiv run test:browser {{ARGS}}
+[positional-arguments]
+test-ui *ARGS: (_prod-ui-build ui_browser_out)
+  ARHIV_UI_OUT_DIR="{{ui_browser_out}}" pnpm --filter ./arhiv exec playwright test "$@"
+
+# Smoke-test desktop keyboard input in Electron with mocked records.
+test-desktop-smoke: (_prod-ui-build ui_desktop_smoke_out)
+  ARHIV_UI_OUT_DIR="{{ui_desktop_smoke_out}}" pnpm --filter ./arhiv exec xvfb-run -a node --import tsx scripts/check-desktop-smoke.ts
 
 check: check-rs check-ts
 

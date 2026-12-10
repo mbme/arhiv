@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useState } from 'react';
+import type { DocumentType } from '../dto';
 import { Card, CardId } from './CardsController';
 
 type CardTarget = {
   title: string;
+  documentType?: DocumentType;
   element: HTMLDivElement;
 };
 
@@ -34,7 +36,7 @@ export function useOpenCards(cards: Card[]) {
 }
 
 /** Register a card's navigation target for the lifetime of its rendered shell. */
-export function useCardTarget(id: CardId, title: string) {
+export function useCardTarget(id: CardId, title: string, documentType?: DocumentType) {
   const register = useContext(RegisterCardTarget);
   if (!register) {
     throw new Error('Card target registration is missing');
@@ -43,9 +45,9 @@ export function useCardTarget(id: CardId, title: string) {
   return useCallback(
     (element: HTMLDivElement | null) => {
       if (element) {
-        return register(id, { title, element });
+        return register(id, { title, documentType, element });
       }
     },
-    [id, title, register],
+    [id, title, documentType, register],
   );
 }

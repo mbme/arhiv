@@ -1,14 +1,17 @@
-import { useRef } from 'react';
+import { useState } from 'react';
 import { useFormatForDisplay, useHotkeys } from '@tanstack/react-hotkeys';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
-import { DropdownMenu } from '../components/DropdownMenu';
+import { getDocumentIconVariant } from '../components/DocumentIcon';
+import { SearchInput } from '../components/SearchInput';
+import { fuzzySearch } from '../utils/index';
+import { useSelectionManager } from '../utils/selection-manager';
 import { OpenCard } from './cardTargets';
-import { CardId } from './CardsController';
 
 const shortcuts = {
   search: { hotkey: 'Control+K', label: 'Search' },
   newDocument: { hotkey: 'Control+N', label: 'New document' },
+  openCards: { hotkey: 'Control+O', label: 'Open cards' },
   previous: { hotkey: 'H', label: 'Previous open card' },
   next: { hotkey: 'L', label: 'Next open card' },
 } as const;
@@ -18,56 +21,84 @@ function jumpToCard(card: HTMLElement) {
   card.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
-/** Jump to an open card or close the cards in the active workspace. */
-export function OpenCardsMenu({
+/** Filter and jump to cards in the active workspace without replacing them. */
+export function OpenCardsDialog({
   cards,
+  onHide,
   onCloseCards,
 }: {
   cards: OpenCard[];
+  onHide: () => void;
   onCloseCards: () => void;
 }) {
-  const selected = useRef<CardId | null>(null);
+  const [filter, setFilter] = useState('');
+  const query = filter.trim();
+  const results = query
+    ? cards.filter(({ target }) => target && fuzzySearch(query, target.title))
+    : cards;
+  const selectableCount = results.filter(({ target }) => target).length;
+  const { selectionManager, setRootEl } = useSelectionManager([filter, selectableCount]);
 
   return (
-    <DropdownMenu
-      trigger={
-        <Button
-          variant="quiet"
-          size="compact"
-          leadingIcon="panels-top-left"
-          title={`Open cards (${cards.length})`}
-        >
-          <span className="text-xs tabular-nums" aria-hidden="true">
-            {cards.length}
-          </span>
-        </Button>
+    <Dialog
+      title="Open cards"
+      onHide={onHide}
+      buttons={
+        cards.length > 0 && (
+          <Button variant="simple" leadingIcon="x" onClick={onCloseCards}>
+            Close cards
+          </Button>
+        )
       }
-      label="Open cards"
-      align="bottom-left"
-      options={[
-        ...cards.map(({ id, target }) => ({
-          key: id,
-          text: target?.title ?? 'Loading card…',
-          disabled: !target,
-          onClick: () => {
-            selected.current = id;
-          },
-        })),
-        { key: 'close-cards', text: 'Close cards', icon: 'x', onClick: onCloseCards },
-      ]}
-      onOpenChangeComplete={(open) => {
-        if (!open && selected.current) {
-          const card = cards.find(({ id }) => id === selected.current)?.target?.element;
-          selected.current = null;
-          // Focus the card after Base UI has restored focus to the menu trigger.
-          requestAnimationFrame(() => {
-            if (card?.isConnected) {
-              jumpToCard(card);
-            }
-          });
-        }
-      }}
-    />
+    >
+      <div ref={setRootEl}>
+        <SearchInput
+          autofocus="dialog"
+          initialValue=""
+          placeholder="Filter open cards"
+          onSearch={setFilter}
+        />
+        <div className="mt-4 flex max-h-[45vh] flex-col gap-1 overflow-y-auto">
+          {results.length === 0 && (
+            <p className="px-3 py-2">
+              {cards.length ? 'No matching cards' : 'No open cards in this workspace'}
+            </p>
+          )}
+          {results.map(({ id, target }) => (
+            <Button
+              key={id}
+              variant="simple"
+              leadingIcon={
+                target?.documentType
+                  ? getDocumentIconVariant(target.documentType)
+                  : 'panels-top-left'
+              }
+              className={
+                target ? 'justify-start text-left sm-selectable' : 'justify-start text-left'
+              }
+              disabled={!target}
+              onFocus={(event) => {
+                selectionManager.activateElement(event.currentTarget);
+              }}
+              onClick={() => {
+                if (!target) {
+                  return;
+                }
+                onHide();
+                // Focus after the dialog has restored focus to its opener.
+                requestAnimationFrame(() => {
+                  if (target.element.isConnected) {
+                    jumpToCard(target.element);
+                  }
+                });
+              }}
+            >
+              {target?.title ?? 'Loading card…'}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </Dialog>
   );
 }
 
@@ -75,7 +106,7 @@ export function OpenCardsMenu({
 export function useWorkspaceShortcuts(
   workspace: HTMLElement | null,
   openCards: OpenCard[],
-  actions: { search: () => void; newDocument: () => void },
+  actions: { search: () => void; newDocument: () => void; openCards: () => void },
 ) {
   const openDialog = (open: () => void) => (event: KeyboardEvent) => {
     event.preventDefault();
@@ -103,6 +134,7 @@ export function useWorkspaceShortcuts(
   const bindings = [
     { hotkey: shortcuts.search.hotkey, callback: openDialog(actions.search) },
     { hotkey: shortcuts.newDocument.hotkey, callback: openDialog(actions.newDocument) },
+    { hotkey: shortcuts.openCards.hotkey, callback: openDialog(actions.openCards) },
     {
       hotkey: shortcuts.previous.hotkey,
       callback: moveCard(-1),

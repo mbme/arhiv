@@ -91,14 +91,24 @@ test('open cards and keyboard navigation preserve an unsaved edit', async ({ pag
   await page.getByRole('dialog', { name: archiveSearch }).getByText(secondNote.title).click();
   await expect(second).toBeVisible();
 
-  await page.getByRole('button', { name: 'Open cards' }).click();
-  const menu = page.getByRole('menu');
-  await expect(menu.getByRole('menuitem')).toHaveText([
-    note.title,
-    secondNote.title,
-    'Close cards',
-  ]);
-  await menu.getByRole('menuitem', { name: note.title }).click();
+  await page.keyboard.press('Control+o');
+  const openCards = page.getByRole('dialog', { name: 'Open cards' });
+  const filter = openCards.getByRole('searchbox');
+  await expect(filter).toBeFocused();
+  await expect(openCards.getByRole('button', { name: secondNote.title })).toBeVisible();
+  await filter.press('ArrowDown');
+  await filter.press('Enter');
+  await expect(second).toBeFocused();
+
+  await page.keyboard.press('Control+o');
+  await filter.fill('no matching title');
+  await expect(openCards.getByText('No matching cards')).toBeVisible();
+  await filter.press('Enter');
+  await expect(openCards).toBeVisible();
+  await filter.fill(note.title);
+  await expect(openCards.getByRole('button', { name: secondNote.title })).toHaveCount(0);
+  await filter.press('Enter');
+  await expect(openCards).toBeHidden();
   await expect(first).toBeFocused();
   await expect(first).toBeInViewport({ ratio: 0.9 });
   await page.keyboard.press('h');
@@ -118,12 +128,13 @@ test('open cards and keyboard navigation preserve an unsaved edit', async ({ pag
   await expect(title).toBeFocused();
   await expect(title).toHaveValue(`${draft}l`);
 
-  await page.getByRole('button', { name: 'Open cards' }).click();
+  const openCardsButton = page.getByRole('button', { name: 'Open cards' });
+  await openCardsButton.click();
   await page.keyboard.press('l');
-  await expect(menu).toBeVisible();
-  await expect(second).not.toBeFocused();
+  await expect(filter).toHaveValue('l');
   await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
+  await expect(openCards).toBeHidden();
+  await expect(openCardsButton).toBeFocused();
 
   const newButton = page.getByRole('button', { name: 'New document', exact: true });
   await expect(newButton).toHaveAttribute('title', 'New document (Ctrl+N)');
@@ -139,7 +150,7 @@ test('open cards and keyboard navigation preserve an unsaved edit', async ({ pag
   await expect(newButton).toBeFocused();
 
   await page.getByRole('button', { name: 'Arhiv menu' }).click();
-  await menu.getByRole('menuitem', { name: 'Keyboard shortcuts' }).click();
+  await page.getByRole('menuitem', { name: 'Keyboard shortcuts' }).click();
   const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
   await expect(help.getByText('Next open card')).toBeVisible();
 });

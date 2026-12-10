@@ -19,6 +19,7 @@ export function ErasedDocumentCard({ document, isUpdating }: Props) {
         </>
       }
       title="ERASED DOCUMENT"
+      documentType={document.documentType}
     >
       {isUpdating && <ProgressLocker />}
 

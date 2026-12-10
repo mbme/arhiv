@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
+import type { DocumentType } from '../dto';
 import { cx } from '../utils/index';
 import { JSXChildren } from '../utils/jsx';
 import { useScrollHandler, useScrollRestoration } from '../utils/hooks';
@@ -13,6 +14,7 @@ type CardContainerProps = {
   leftToolbar?: JSXChildren;
   rightToolbar?: JSXChildren;
   title?: string;
+  documentType?: DocumentType;
   /** Custom toolbar rendering for a nonempty title; navigation still uses the text. */
   toolbarTitle?: JSXChildren;
   showTitleOnScroll?: boolean;
@@ -25,6 +27,7 @@ export function CardContainer({
   leftToolbar,
   rightToolbar,
   title,
+  documentType,
   toolbarTitle,
   showTitleOnScroll = false,
   skipBack,
@@ -33,7 +36,7 @@ export function CardContainer({
 }: CardContainerProps) {
   const { card, controller } = useCardContext();
   const label = title || 'Untitled card';
-  const cardRef = useCardTarget(card.id, label);
+  const cardRef = useCardTarget(card.id, label, documentType);
 
   const restored = card.restored;
   const openTime = card.openTime;

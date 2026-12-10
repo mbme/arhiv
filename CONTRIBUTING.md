@@ -52,6 +52,18 @@ Each run rebuilds the production UI into `arhiv/dist/browser-test/`.
 Run one browser test invocation at a time per checkout because they share
 the bundle directory.
 
+Run the optional desktop shortcut smoke check with:
+
+```sh
+just test-desktop-smoke
+```
+
+On Linux, this uses the desktop workspace's Electron, `xvfb-run`, and `xauth`.
+It builds the UI into `arhiv/dist/desktop-smoke/`, opens a temporary Electron
+profile with mocked records, and verifies that `Ctrl+O` opens **Open cards**
+and focuses the filter. It does not start Arhiv, access local records, or test
+the packaged launcher or certificate handling. It is not part of `just check`.
+
 ### Local development
 
 Start the development server and UI watchers with:

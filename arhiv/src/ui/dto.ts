@@ -81,19 +81,16 @@ export type APIRequest =
   | {
       typeName: 'UnlockArhiv';
       password?: string;
-      $secret: true;
     }
   | {
       typeName: 'ImportKey';
       encryptedKey: string;
       password: string;
-      $secret: true;
     }
   | {
       typeName: 'ExportKey';
       password: string;
       exportPassword: string;
-      $secret: true;
     }
   | {
       typeName: 'CountConflicts';

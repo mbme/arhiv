@@ -1,12 +1,12 @@
 import { useRef } from 'react';
 import { DocumentId, DocumentType } from '../../dto';
 import { Callback } from '../../utils/index';
-import { useQuery } from '../../utils/hooks';
-import { RPC } from '../../utils/network';
+import { useAsyncAction } from '../../utils/hooks';
+import { rpc } from '../../utils/network';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { QueryError } from '../../components/QueryError';
-import { dispatchDocumentChangeEvent } from '../documentChangeUtils';
+import { dispatchDocumentChangeEvent } from '../../documentChanges';
 
 type EraseDocumentButtonProps = {
   documentId: DocumentId;
@@ -22,16 +22,11 @@ export function EraseDocumentConfirmationDialog({
 }: EraseDocumentButtonProps) {
   const formRef = useRef<HTMLFormElement | null>(null);
 
-  const { error, inProgress, triggerRefresh } = useQuery(
-    async (abortSignal) => {
-      await RPC.EraseDocument({ id: documentId }, abortSignal);
-      dispatchDocumentChangeEvent([documentId]);
-      hideModal();
-    },
-    {
-      refreshOnMount: false,
-    },
-  );
+  const { error, inProgress, run } = useAsyncAction(async (abortSignal) => {
+    await rpc({ typeName: 'EraseDocument', id: documentId }, abortSignal);
+    dispatchDocumentChangeEvent([documentId]);
+    hideModal();
+  });
 
   const hideModal = () => {
     if (inProgress) {
@@ -66,7 +61,7 @@ export function EraseDocumentConfirmationDialog({
         ref={formRef}
         onSubmit={(e) => {
           e.preventDefault();
-          triggerRefresh();
+          run();
         }}
       >
         Do you really want to erase the {documentType} <b>{title}</b> and its history?

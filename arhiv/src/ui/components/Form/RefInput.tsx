@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { cx, NominalType } from '../../utils/index';
-import { useSuspenseQuery } from '../../utils/suspense';
+import { documentBatchQuery } from '../../queries/documentQueries';
 import { ASSET_DOCUMENT_TYPE, DocumentId, DocumentType } from '../../dto';
 import { Ref as RefComponent } from '../Ref';
 import { DocumentPicker } from '../DocumentPicker';
@@ -9,6 +10,7 @@ import { Button, IconButton } from '../Button';
 import { HTMLVFormFieldElement, FormField } from './FormField';
 import { AssetPreviewBlock, canPreview } from '../AssetPreview';
 import { AssetUrlDialog } from '../AssetUrlDialog';
+import { QueryError } from '../QueryError';
 
 type AssetUrl = NominalType<string, 'AssetUrl'>;
 
@@ -83,10 +85,7 @@ export function RefInput({
     setRefs(newRefs);
   };
 
-  const { value, isUpdating } = useSuspenseQuery({
-    typeName: 'GetDocuments',
-    ids: refs.filter(isDocumentId),
-  });
+  const { data, error, isFetching } = useQuery(documentBatchQuery(refs.filter(isDocumentId)));
 
   const canAdd = refs.length === 0 || multiple;
   const canAddUrls = documentTypes.includes(ASSET_DOCUMENT_TYPE) && canAdd;
@@ -122,7 +121,8 @@ export function RefInput({
         />
       )}
 
-      {value.documents.map((item) => (
+      {error && <QueryError error={error} />}
+      {data?.documents.map((item) => (
         <div key={item.id}>
           <div className="flex items-center gap-4">
             <RefComponent
@@ -158,7 +158,7 @@ export function RefInput({
             setShowDocumentPicker(true);
           }}
           disabled={readonly || disabled}
-          busy={isUpdating}
+          busy={isFetching}
           leadingIcon="eye"
         >
           Pick {documentTypes.join(', ')}
@@ -209,7 +209,7 @@ export function RefInput({
             setShowUrlPicker(true);
           }}
           disabled={readonly || disabled}
-          busy={isUpdating}
+          busy={isFetching}
           leadingIcon="link"
         >
           Add url

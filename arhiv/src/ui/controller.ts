@@ -2,10 +2,10 @@ import { createContext, useContext } from 'react';
 import { signal } from '@preact/signals-core';
 import { DocumentData, DocumentId, DocumentType } from './dto';
 import { throttle } from './utils/index';
-import { RPC } from './utils/network';
+import { rpc } from './utils/network';
 import { useSignal } from './utils/hooks';
 import { WorkspaceController } from './Workspace/WorkspaceController';
-import { DocumentChangeEvent } from './Workspace/documentChangeUtils';
+import { subscribeToDocumentChanges } from './documentChanges';
 import { migrateLegacyWorkspaceStorage } from './Workspace/migrateLegacyWorkspaceStorage';
 
 export type Theme = 'light' | 'dark';
@@ -34,9 +34,7 @@ export class AppController {
       this.$theme.value = e.matches ? 'dark' : 'light';
     });
 
-    document.addEventListener(DocumentChangeEvent.EVENT_NAME, (e) => {
-      const ids = (e as DocumentChangeEvent).detail;
-
+    subscribeToDocumentChanges((ids) => {
       // re-fetch updated documents
       const cachedIds = [...ids].filter((id) => this.$refsCache.peek()[id]);
       void this.fetchRefs(cachedIds);
@@ -56,7 +54,7 @@ export class AppController {
 
     const ids = [...this.refsToFetch];
 
-    const result = await RPC.GetDocuments({ ids, ignoreMissing: true });
+    const result = await rpc({ typeName: 'GetDocuments', ids, ignoreMissing: true });
 
     const newRefs: RefsCache = {
       ...this.$refsCache.value,

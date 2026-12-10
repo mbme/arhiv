@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -10,10 +11,10 @@ import {
   TaskData,
   TaskStatus,
 } from '../../dto';
+import { dispatchDocumentChangeEvent } from '../../documentChanges';
 import { Callback, cx, toSorted } from '../../utils/index';
-import { useShallowMemo } from '../../utils/hooks';
-import { useSuspenseQuery } from '../../utils/suspense';
-import { RPC } from '../../utils/network';
+import { documentBatchQuery } from '../../queries/documentQueries';
+import { rpc } from '../../utils/network';
 import { CardContainer } from '../CardContainer';
 import { useCardContext } from '../CardsController';
 import { DropdownMenu, DropdownOptions } from '../../components/DropdownMenu';
@@ -22,6 +23,8 @@ import { Markup } from '../../components/Markup';
 import { Button, IconButton } from '../../components/Button';
 import { Spoiler } from '../../components/Spoiler';
 import { Icon } from '../../components/Icon';
+import { QueryError } from '../../components/QueryError';
+import { showToast } from '../../components/Toaster';
 import { DocumentTitle } from './DocumentTitle';
 import { CONFLICT_INDICATOR, STAGED_INDICATOR } from './Indicators';
 
@@ -146,6 +149,7 @@ function filterTasks(
 type ProjectCardProps = {
   document: DocumentDTO;
   isUpdating: boolean;
+  readError: Error | null;
   onForceEditor: Callback;
   onAddTask: Callback;
   options: DropdownOptions;
@@ -154,6 +158,7 @@ type ProjectCardProps = {
 export function ProjectCard({
   document,
   isUpdating,
+  readError,
   onForceEditor,
   onAddTask,
   options,
@@ -162,17 +167,9 @@ export function ProjectCard({
   const orderedTaskIds = projectData.tasks;
   const sortedTaskIds = useMemo(() => toSorted(orderedTaskIds), [orderedTaskIds]);
 
-  const ids = useShallowMemo(sortedTaskIds);
-
-  const {
-    value: { documents },
-  } = useSuspenseQuery({
-    typeName: 'GetDocuments',
-    ids,
-  });
-
+  const { data, error } = useQuery(documentBatchQuery(sortedTaskIds));
   const orderedTasks = toSorted(
-    documents as GetDocumentsResult<TaskData>[],
+    (data?.documents ?? []) as GetDocumentsResult<TaskData>[],
     (a, b) => orderedTaskIds.indexOf(a.id) - orderedTaskIds.indexOf(b.id),
   );
 
@@ -186,13 +183,19 @@ export function ProjectCard({
       throw new Error(`Can't find task ${targetId}`);
     }
 
-    // TODO optimistic reorder
-
-    void RPC.ReorderCollectionRefs({
+    void rpc({
+      typeName: 'ReorderCollectionRefs',
       collectionId: document.id,
       id: taskId,
       newPos,
-    });
+    }).then(
+      () => {
+        dispatchDocumentChangeEvent([document.id]);
+      },
+      (e: unknown) => {
+        showToast({ level: 'warn', message: `Could not reorder tasks: ${String(e)}` });
+      },
+    );
   };
 
   return (
@@ -208,6 +211,8 @@ export function ProjectCard({
       documentType={document.documentType}
       toolbarTitle={<DocumentTitle documentType={document.documentType} title={document.title} />}
       showTitleOnScroll
+      readError={readError}
+      pending={!data && !error}
       rightToolbar={
         <>
           <Button leadingIcon="add-document" variant="simple" size="sm" onClick={onAddTask}>
@@ -239,25 +244,30 @@ export function ProjectCard({
         {document.backrefs.length > 0 && <div>{document.backrefs.length} backrefs</div>}
       </div>
 
-      <TaskGroup
-        title="In progress"
-        tasks={tasksInProgress}
-        defaultOpen
-        sessionKey={`workspace-project-card-${document.id}-spoiler-in-progress`}
-        onDrop={onDrop}
-      />
-      <TaskGroup
-        title="Todo"
-        tasks={tasksTodo}
-        sessionKey={`workspace-project-card-${document.id}-spoiler-todo`}
-        onDrop={onDrop}
-      />
-      <TaskGroup
-        title="Completed"
-        tasks={tasksCompleted}
-        sessionKey={`workspace-project-card-${document.id}-spoiler-completed`}
-        onDrop={onDrop}
-      />
+      {error && <QueryError error={error} />}
+      {data && (
+        <>
+          <TaskGroup
+            title="In progress"
+            tasks={tasksInProgress}
+            defaultOpen
+            sessionKey={`workspace-project-card-${document.id}-spoiler-in-progress`}
+            onDrop={onDrop}
+          />
+          <TaskGroup
+            title="Todo"
+            tasks={tasksTodo}
+            sessionKey={`workspace-project-card-${document.id}-spoiler-todo`}
+            onDrop={onDrop}
+          />
+          <TaskGroup
+            title="Completed"
+            tasks={tasksCompleted}
+            sessionKey={`workspace-project-card-${document.id}-spoiler-completed`}
+            onDrop={onDrop}
+          />
+        </>
+      )}
     </CardContainer>
   );
 }

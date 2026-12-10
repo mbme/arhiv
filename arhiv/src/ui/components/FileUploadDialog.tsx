@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { DocumentId } from '../dto';
 import { Callback, formatBytes, newId, withoutItems } from '../utils/index';
-import { useQuery } from '../utils/hooks';
-import { uploadFile } from '../utils/network';
+import { useAsyncAction } from '../utils/hooks';
+import { uploadAssets } from '../utils/network';
 import { Dialog } from './Dialog';
 import { Button, IconButton } from './Button';
 import { QueryError } from './QueryError';
@@ -63,16 +63,15 @@ type FileUploadDialogProps = {
 export function FileUploadDialog({ onClose }: FileUploadDialogProps) {
   const [files, setFiles] = useState<FileExt[]>([]);
 
-  const { result, error, inProgress, triggerRefresh } = useQuery(
+  const { result, error, inProgress, run } = useAsyncAction(
     async (abortSignal) => {
       if (files.length === 0) {
         throw new Error('File not selected');
       }
 
-      return uploadFile(files, abortSignal);
+      return uploadAssets(files, abortSignal);
     },
     {
-      refreshOnMount: false,
       onSuccess(result) {
         if (!result.error) {
           // skip "results" view if there are no errors
@@ -120,12 +119,7 @@ export function FileUploadDialog({ onClose }: FileUploadDialogProps) {
             Cancel
           </Button>
 
-          <Button
-            variant="primary"
-            busy={inProgress}
-            disabled={files.length === 0}
-            onClick={triggerRefresh}
-          >
+          <Button variant="primary" busy={inProgress} disabled={files.length === 0} onClick={run}>
             Create assets
           </Button>
         </>

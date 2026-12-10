@@ -1,15 +1,16 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { DocumentData, DocumentId, DocumentType } from '../../dto';
+import { catalogQuery } from '../../queries/documentQueries';
 import { cx } from '../../utils/index';
 import { getScaledImageUrl } from '../../utils/network';
-import { useSuspenseQuery } from '../../utils/suspense';
 import { useSelectionManager } from '../../utils/selection-manager';
 import { formatDocumentType } from '../../utils/schema';
 import { DateTime } from '../DateTime';
 import { SearchInput } from '../SearchInput';
 import { IconButton } from '../Button';
 import { DocumentIcon } from '../DocumentIcon';
-import { useDocumentChange } from '../../Workspace/documentChangeUtils';
+import { QueryError } from '../QueryError';
 import { Pagination } from './Pagination';
 import { CatalogFilter, type Filter } from './CatalogFilter';
 import { CatalogItemBadges } from './CatalogItemBadges';
@@ -28,12 +29,25 @@ export type CatalogInfo = {
   documentTypes: DocumentType[];
 };
 
+/** Load catalog results for either a workspace card or a document picker. */
+export function useCatalogResults(query: string, page: number, filter: Filter) {
+  return useQuery(
+    catalogQuery({
+      query,
+      page,
+      documentTypes: filter.documentTypes,
+      onlyConflicts: filter.onlyConflicts ?? false,
+    }),
+  );
+}
+
 type CatalogProps = {
   autofocus?: boolean | 'dialog';
   className?: string;
   filter: Filter;
   query: string;
   page: number;
+  results: ReturnType<typeof useCatalogResults>;
   onQueryChange: (query: string) => void;
   onPageChange: (page: number) => void;
   onFilterChange: (filter: Filter) => void;
@@ -48,6 +62,7 @@ export function Catalog({
   filter,
   query,
   page,
+  results,
   onQueryChange,
   onPageChange,
   onFilterChange,
@@ -57,28 +72,11 @@ export function Catalog({
 }: CatalogProps) {
   const [showSettings, setShowSettings] = useState(false);
 
-  const {
-    value: result,
-    isUpdating,
-    triggerRefresh,
-  } = useSuspenseQuery({
-    typeName: 'ListDocuments',
-    query,
-    page,
-    documentTypes: filter.documentTypes,
-    onlyConflicts: filter.onlyConflicts ?? false,
-  });
-
-  useDocumentChange(
-    result.documents.map((document) => document.id),
-    () => {
-      triggerRefresh(true);
-    },
-  );
+  const { data: result, isFetching, error } = results;
 
   const { setRootEl } = useSelectionManager([result]);
 
-  const items = result.documents.map((item) => (
+  const items = result?.documents.map((item) => (
     <div
       key={item.id}
       className={cx('cursor-pointer pr-2 py-2 sm-selectable hover:var-item-active-bg-color', {
@@ -135,7 +133,7 @@ export function Catalog({
             onQueryChange(newQuery);
             onPageChange(0);
           }}
-          busy={isUpdating}
+          busy={isFetching}
           autofocus={autofocus}
           debounceMs={700}
         />
@@ -188,14 +186,20 @@ export function Catalog({
         />
       )}
 
-      <div className="section-heading ml-8 mb-4">{result.total} documents</div>
+      {error && <QueryError error={error} />}
 
-      <div className="divide-y border-gray-200">
-        {items}
-        {items.length === 0 && <div className="text-center mb-4">No results 😿</div>}
-      </div>
+      {result && (
+        <>
+          <div className="section-heading ml-8 mb-4">{result.total} documents</div>
 
-      <Pagination page={page} hasMore={result.hasMore} onClick={onPageChange} />
+          <div className="divide-y border-gray-200">
+            {items}
+            {result.documents.length === 0 && <div className="text-center mb-4">No results 😿</div>}
+          </div>
+
+          <Pagination page={page} hasMore={result.hasMore} onClick={onPageChange} />
+        </>
+      )}
     </div>
   );
 }

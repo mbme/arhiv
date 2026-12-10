@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DocumentType } from '../dto';
 import { Dialog } from './Dialog';
-import { Catalog, CatalogInfo, DocumentInfo, Filter } from './Catalog/Catalog';
+import { Catalog, CatalogInfo, DocumentInfo, Filter, useCatalogResults } from './Catalog/Catalog';
 
 export { DocumentInfo };
 
@@ -29,6 +29,7 @@ export function DocumentPicker({
   });
   const [page, setPage] = useState(0);
   const [query, setQuery] = useState(initialQuery);
+  const results = useCatalogResults(query, page, filter);
 
   return (
     <Dialog
@@ -37,6 +38,7 @@ export function DocumentPicker({
       contentClassName="px-3 pb-0"
     >
       <Catalog
+        results={results}
         autofocus="dialog"
         filter={filter}
         query={query}

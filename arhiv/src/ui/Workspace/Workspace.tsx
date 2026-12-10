@@ -3,7 +3,6 @@ import { DocumentId } from '../dto';
 import { getQueryParam } from '../utils/index';
 import { useScrollRestoration, useSignal } from '../utils/hooks';
 import { useAppController } from '../controller';
-import { SuspenseCacheProvider } from '../components/SuspenseCacheProvider';
 import { RefClickHandlerContext } from '../components/Ref';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { QueryError } from '../components/QueryError';
@@ -145,9 +144,7 @@ function WorkspaceRow({
         )}
         {cards.map((card) => (
           <CardContextProvider key={card.id} card={card} controller={controller}>
-            <SuspenseCacheProvider cacheId={card.id}>
-              <ErrorBoundary renderError={renderError}>{renderCard(card)}</ErrorBoundary>
-            </SuspenseCacheProvider>
+            <ErrorBoundary renderError={renderError}>{renderCard(card)}</ErrorBoundary>
           </CardContextProvider>
         ))}
       </div>
@@ -164,7 +161,7 @@ function renderCard(card: Card) {
       return <NewDocumentCard />;
 
     case 'document':
-      return <DocumentCardContainer />;
+      return <DocumentCardContainer key={card.documentId} />;
 
     case 'status':
       return <StatusCard />;

@@ -1,6 +1,7 @@
-import { createElement, forwardRef, useImperativeHandle, useRef } from 'react';
+import { createElement, forwardRef, useDeferredValue, useImperativeHandle, useRef } from 'react';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { cx, Obj } from '../utils/index';
-import { useSuspenseQuery } from '../utils/suspense';
+import { rpc } from '../utils/network';
 import { JSXElement, JSXRef } from '../utils/jsx';
 import { tryParseRefUrl } from '../utils/markup';
 import { MarkupElement, throwBadMarkupElement, Range, DocumentId } from '../dto';
@@ -423,7 +424,13 @@ type MarkupProps = {
 };
 
 export const Markup = forwardRef<MarkupRef, MarkupProps>(function Markup({ markup }, innerRef) {
-  const { value } = useSuspenseQuery({ typeName: 'ParseMarkup', markup });
+  const deferredMarkup = useDeferredValue(markup);
+  const { data } = useSuspenseQuery({
+    queryKey: ['parsedMarkup', deferredMarkup],
+    queryFn: ({ signal }) => rpc({ typeName: 'ParseMarkup', markup: deferredMarkup }, signal),
+    // The AST depends only on the source, not on the current archive contents.
+    staleTime: Infinity,
+  });
 
   const markupRef = useRef<HTMLDivElement | null>(null);
 
@@ -450,5 +457,5 @@ export const Markup = forwardRef<MarkupRef, MarkupProps>(function Markup({ marku
     [],
   );
 
-  return markupElementToJSX(value.ast, markupRef);
+  return markupElementToJSX(data.ast, markupRef);
 });

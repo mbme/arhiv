@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { FileEntry } from '../../dto';
-import { useQuery } from '../../utils/hooks';
-import { RPC } from '../../utils/network';
+import { rpc } from '../../utils/network';
 import { Icon } from '../Icon';
 import { QueryError } from '../QueryError';
 import { FilePickerEntry } from './FilePickerEntry';
@@ -14,17 +14,21 @@ export function FilePicker({ onFileSelected }: Props) {
   const [showHidden, setShowHidden] = useState(false);
   const [dir, setDir] = useState<string>();
 
-  const { result, error, inProgress } = useQuery(
-    (abortSignal) => RPC.ListDir({ dir, showHidden }, abortSignal),
-    {
-      refreshIfChange: [dir, showHidden],
-    },
-  );
+  const {
+    data: listing,
+    error,
+    isFetching,
+  } = useQuery({
+    queryKey: ['localDirectory', { dir, showHidden }],
+    queryFn: ({ signal }) => rpc({ typeName: 'ListDir', dir, showHidden }, signal),
+    placeholderData: keepPreviousData,
+  });
+  const data = error ? undefined : listing;
 
   return (
     <div>
       <div className="flex justify-between mb-6 mx-4">
-        <FilePickerHead dir={result?.dir ?? dir} entries={result?.entries} />
+        <FilePickerHead dir={data?.dir ?? dir} entries={data?.entries} />
 
         <form
           onSubmit={(e) => {
@@ -47,9 +51,9 @@ export function FilePicker({ onFileSelected }: Props) {
 
       {error && <QueryError error={error} />}
 
-      {inProgress && <Icon variant="spinner" className="mb-8" />}
+      {isFetching && <Icon variant="spinner" className="mb-8" />}
 
-      {result?.entries.map((entry) => (
+      {data?.entries.map((entry) => (
         <FilePickerEntry
           key={entry.name}
           entry={entry}

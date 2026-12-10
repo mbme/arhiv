@@ -1,7 +1,7 @@
 import { DocumentId } from '../dto';
 import { Callback, formatBytes } from '../utils/index';
-import { useQuery } from '../utils/hooks';
-import { uploadFile } from '../utils/network';
+import { useAsyncAction } from '../utils/hooks';
+import { uploadAssets } from '../utils/network';
 import { Dialog } from './Dialog';
 import { Button } from './Button';
 import { QueryError } from './QueryError';
@@ -13,9 +13,9 @@ type Props = {
   onCancel: Callback;
 };
 export function ImageUploadDialog({ file, onSuccess, onCancel }: Props) {
-  const { error, inProgress, triggerRefresh } = useQuery(
+  const { error, inProgress, run } = useAsyncAction(
     async (abortSignal) => {
-      const result = await uploadFile([file], abortSignal);
+      const result = await uploadAssets([file], abortSignal);
       if (result.error) {
         throw new Error(result.error);
       }
@@ -23,7 +23,6 @@ export function ImageUploadDialog({ file, onSuccess, onCancel }: Props) {
       return result.ids[0]!;
     },
     {
-      refreshOnMount: false,
       onSuccess(result) {
         onSuccess(result);
       },
@@ -37,7 +36,7 @@ export function ImageUploadDialog({ file, onSuccess, onCancel }: Props) {
   };
 
   const buttons = (
-    <Button type="button" variant="primary" busy={inProgress} onClick={triggerRefresh}>
+    <Button type="button" variant="primary" busy={inProgress} onClick={run}>
       Create asset
     </Button>
   );

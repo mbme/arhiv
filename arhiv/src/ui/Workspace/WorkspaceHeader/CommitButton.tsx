@@ -1,17 +1,16 @@
-import { useQuery } from '../../utils/hooks';
-import { RPC } from '../../utils/network';
+import { useAsyncAction } from '../../utils/hooks';
+import { rpc } from '../../utils/network';
 import { Button } from '../../components/Button';
 import { showToast } from '../../components/Toaster';
-import { dispatchDocumentChangeEvent } from '../documentChangeUtils';
+import { dispatchDocumentChangeEvent } from '../../documentChanges';
 
 interface CommitButtonProps {
   disabled?: boolean;
 }
 export function CommitButton({ disabled }: CommitButtonProps) {
-  const { error, inProgress, triggerRefresh } = useQuery(
-    (abortSignal) => RPC.Commit({}, abortSignal),
+  const { error, inProgress, run } = useAsyncAction(
+    (abortSignal) => rpc({ typeName: 'Commit' }, abortSignal),
     {
-      refreshOnMount: false,
       onSuccess({ committedIds }) {
         dispatchDocumentChangeEvent(committedIds);
 
@@ -39,7 +38,7 @@ export function CommitButton({ disabled }: CommitButtonProps) {
       busy={inProgress}
       keepLabelWhileBusy
       disabled={disabled}
-      onClick={triggerRefresh}
+      onClick={run}
       title={error ? 'Commit failed' : 'Commit all staged changes'}
     >
       <span className="text-left leading-tight">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { EMPTY_DATA } from '../dto';
-import { RPC } from '../utils/network';
+import { dispatchDocumentChangeEvent } from '../documentChanges';
+import { rpc } from '../utils/network';
 import { Button } from '../components/Button';
 import { useIsFormDirty } from '../components/Form/Form';
 import { useUnsavedChangesWarning } from '../utils/hooks';
@@ -56,7 +57,8 @@ export function NewDocumentCard() {
         data={card.data ?? EMPTY_DATA}
         collections={card.collections ?? []}
         onSubmit={async (data, collections) => {
-          const submitResult = await RPC.CreateDocument({
+          const submitResult = await rpc({
+            typeName: 'CreateDocument',
             documentType,
             data,
             collections,
@@ -66,11 +68,13 @@ export function NewDocumentCard() {
             return submitResult.errors;
           }
 
+          const id = submitResult.id!;
           controller.unlockCard(card.id);
           controller.replace(card.id, {
             variant: 'document',
-            documentId: submitResult.id!,
+            documentId: id,
           });
+          dispatchDocumentChangeEvent([id, ...collections]);
         }}
       />
     </CardContainer>

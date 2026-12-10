@@ -1,21 +1,21 @@
-import { useQuery } from '../utils/hooks';
-import { RPC } from '../utils/network';
+import { useQuery } from '@tanstack/react-query';
+import { rpc } from '../utils/network';
 import { Icon } from '../components/Icon';
-import { QueryError } from '../components/QueryError';
 import { CardContainer } from './CardContainer';
 
 export function StatusCard() {
-  const { result, error, inProgress } = useQuery((abortSignal) => RPC.GetStatus({}, abortSignal));
+  const { data, error, isFetching } = useQuery({
+    queryKey: ['archiveStatus'],
+    queryFn: ({ signal }) => rpc({ typeName: 'GetStatus' }, signal),
+  });
 
   return (
-    <CardContainer title="ARHIV STATUS">
-      {error && <QueryError error={error} />}
+    <CardContainer title="ARHIV STATUS" readError={error}>
+      {isFetching && <Icon variant="spinner" className="mb-8" />}
 
-      {inProgress && <Icon variant="spinner" className="mb-8" />}
-
-      {result && (
+      {data && (
         <pre className="text-sm">
-          <code>{result.status}</code>
+          <code>{data.status}</code>
         </pre>
       )}
     </CardContainer>

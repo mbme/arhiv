@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
 import type { APIRequest, APIResponse } from '../src/ui/dto';
-import { asset, assetFile, interceptRPCs, mockArhiv } from './arhiv-fixture';
+import { asset, assetFile, interceptRPCs, mockArhiv, origin } from './arhiv-fixture';
 
 // Serve the file over HTTP so Chromium's download request can reach it outside page routing.
 const assetTest = test.extend<{ assetOrigin: string }>({
@@ -73,6 +73,12 @@ assetTest('an asset can be previewed, renamed, and downloaded', async ({ page, a
   await page.goto(`${assetOrigin}/?id=${asset.id}`);
   const card = page.getByRole('group', { name: asset.title, exact: true });
   await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 16);
+  const preview = card.getByRole('button', { name: 'Open full-size image' });
+  await preview.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: asset.title })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeFocused();
   await card.getByRole('button', { name: 'More actions' }).click();
   const menu = page.getByRole('menu');
   await expect(menu.getByRole('menuitem', { name: 'Erase asset' })).toBeVisible();
@@ -103,4 +109,60 @@ assetTest('an asset can be previewed, renamed, and downloaded', async ({ page, a
   const download = await downloadReady;
   expect(download.suggestedFilename()).toBe(filename);
   expect(await readFile(await download.path(), 'utf8')).toBe(assetFile);
+});
+
+test('confirming asset creation refreshes the open catalog', async ({ page }) => {
+  const filePath = '/home/test/scan.svg';
+  let created = false;
+  let confirmed = false;
+  await mockArhiv(page);
+  await interceptRPCs(page, {
+    ListDocuments: (route) =>
+      route.fulfill({
+        json: {
+          typeName: 'ListDocuments',
+          documents: created ? [asset] : [],
+          total: created ? 1 : 0,
+          hasMore: false,
+        } satisfies APIResponse,
+      }),
+    CreateAsset: (route) => {
+      expect(confirmed).toBe(true);
+      expect(route.request().postDataJSON()).toMatchObject({
+        filePath,
+      });
+      created = true;
+      return route.fulfill({
+        json: { typeName: 'CreateAsset', id: asset.id } satisfies APIResponse,
+      });
+    },
+    ListDir: (route) =>
+      route.fulfill({
+        json: {
+          typeName: 'ListDir',
+          dir: '/home/test',
+          entries: [
+            { typeName: 'File', name: 'scan.svg', path: filePath, isReadable: true, size: 5 },
+          ],
+        } satisfies APIResponse,
+      }),
+  });
+  await page.goto(origin);
+  await page.getByRole('button', { name: 'Browse Arhiv' }).click();
+  await page.getByRole('menuitem', { name: 'Open catalog' }).click();
+  const catalog = page.getByRole('group', { name: 'Catalog', exact: true });
+  await expect(catalog.getByText('No results', { exact: false })).toBeVisible();
+  await page.keyboard.press('Control+n');
+  await page.getByRole('button', { name: 'Create asset' }).click();
+  const picker = page.getByRole('dialog', { name: 'Create asset' });
+
+  await picker.getByText('scan.svg').click();
+  const confirm = page
+    .getByRole('dialog', { name: 'Create asset' })
+    .getByRole('button', { name: 'Create asset' });
+  await expect(confirm).toBeEnabled();
+  expect(created).toBe(false);
+  confirmed = true;
+  await confirm.click();
+  await expect(catalog.getByText(asset.title, { exact: true })).toBeVisible();
 });

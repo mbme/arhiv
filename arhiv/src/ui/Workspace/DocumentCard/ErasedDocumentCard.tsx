@@ -7,9 +7,10 @@ import { CONFLICT_INDICATOR, STAGED_INDICATOR } from './Indicators';
 type Props = {
   document: DocumentDTO;
   isUpdating: boolean;
+  readError: Error | null;
 };
 
-export function ErasedDocumentCard({ document, isUpdating }: Props) {
+export function ErasedDocumentCard({ document, isUpdating, readError }: Props) {
   return (
     <CardContainer
       leftToolbar={
@@ -20,6 +21,7 @@ export function ErasedDocumentCard({ document, isUpdating }: Props) {
       }
       title="ERASED DOCUMENT"
       documentType={document.documentType}
+      readError={readError}
     >
       {isUpdating && <ProgressLocker />}
 

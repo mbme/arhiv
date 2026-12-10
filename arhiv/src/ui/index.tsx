@@ -5,6 +5,7 @@ import { appController, Theme } from './controller';
 import { useSignal } from './utils/hooks';
 import { ComponentsDemo } from './ComponentsDemo';
 import { Workspace } from './Workspace/Workspace';
+import { WorkspaceQueryProvider } from './Workspace/WorkspaceQueryProvider';
 import { CreateArhiv } from './Login/CreateArhiv';
 import { UnlockArhiv } from './Login/UnlockArhiv';
 import { ImportArhivKey } from './Login/ImportArhivKey';
@@ -50,7 +51,11 @@ function renderView() {
   } else if (process.env.NODE_ENV === 'development' && location.search.includes('DEMO')) {
     return <ComponentsDemo />;
   } else {
-    return <Workspace />;
+    return (
+      <WorkspaceQueryProvider>
+        <Workspace />
+      </WorkspaceQueryProvider>
+    );
   }
 }
 

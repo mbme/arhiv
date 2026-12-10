@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { JSONObj } from '../utils/index';
-import { RPC } from '../utils/network';
+import { rpc } from '../utils/network';
 import { Form } from '../components/Form/Form';
 import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
@@ -25,7 +25,7 @@ export function CreateArhiv() {
     setInProgress(true);
 
     try {
-      await RPC.CreateArhiv({ password: password as string });
+      await rpc({ typeName: 'CreateArhiv', password: password as string });
 
       location.reload();
     } catch (err) {

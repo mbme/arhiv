@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Callback, formatBytes } from '../utils/index';
-import { RPC } from '../utils/network';
-import { useQuery } from '../utils/hooks';
+import { rpc } from '../utils/network';
+import { useAsyncAction } from '../utils/hooks';
 import { Form } from '../components/Form/Form';
 import { Textarea } from '../components/Form/Textarea';
 import { Button } from '../components/Button';
@@ -20,11 +20,10 @@ export function ImportArhivKey({ onCancel }: Props) {
   const {
     error: importError,
     inProgress,
-    triggerRefresh,
-  } = useQuery(
-    (abortSignal) => RPC.ImportKey({ encryptedKey, password, $secret: true }, abortSignal),
+    run,
+  } = useAsyncAction(
+    (abortSignal) => rpc({ typeName: 'ImportKey', encryptedKey, password }, abortSignal),
     {
-      refreshOnMount: false,
       onSuccess() {
         location.reload();
       },
@@ -38,7 +37,7 @@ export function ImportArhivKey({ onCancel }: Props) {
 
   return (
     <LoginContainer heading="Import Arhiv key">
-      <Form className="flex flex-col items-center gap-4 self-stretch" onSubmit={triggerRefresh}>
+      <Form className="flex flex-col items-center gap-4 self-stretch" onSubmit={run}>
         {importError && <ErrorMessage className="pl-1 my-2">{String(importError)}</ErrorMessage>}
         {formError && <ErrorMessage className="pl-1 my-2">{formError}</ErrorMessage>}
 

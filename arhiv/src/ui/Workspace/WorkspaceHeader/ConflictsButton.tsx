@@ -1,40 +1,34 @@
+import { useQuery } from '@tanstack/react-query';
+import { conflictCountQuery } from '../../queries/documentQueries';
 import { Callback } from '../../utils/index';
-import { useQuery } from '../../utils/hooks';
-import { RPC } from '../../utils/network';
 import { Button } from '../../components/Button';
-import { useDocumentChangeHandler } from '../documentChangeUtils';
 
 type Props = {
   onClick: Callback;
 };
 export function ConflictsButton({ onClick }: Props) {
-  const { result, error, inProgress, triggerRefresh } = useQuery((abortSignal) =>
-    RPC.CountConflicts({}, abortSignal),
-  );
+  const { data, error, isFetching } = useQuery(conflictCountQuery());
+  const count = error ? undefined : data?.conflictsCount;
 
-  useDocumentChangeHandler(() => {
-    triggerRefresh();
-  });
-
-  if (!error && !result?.conflictsCount) {
+  if (!error && !count) {
     return null;
   }
 
-  const label = error ? 'Failed to fetch conflicts' : `Conflicts: ${result?.conflictsCount}`;
+  const label = error ? 'Failed to fetch conflicts' : `Conflicts: ${count}`;
   return (
     <Button
       variant="quiet"
       size="compact"
       leadingIcon="error-triangle"
       className="text-amber-800 dark:text-amber-300"
-      disabled={inProgress}
+      disabled={isFetching}
       aria-label={label}
       title={label}
       onClick={onClick}
     >
-      {result?.conflictsCount ? (
+      {count ? (
         <span className="text-xs tabular-nums" aria-hidden="true">
-          {result.conflictsCount}
+          {count}
         </span>
       ) : null}
     </Button>

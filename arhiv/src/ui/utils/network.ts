@@ -1,38 +1,22 @@
+import { dispatchDocumentChangeEvent } from '../documentChanges';
 import { APIRequest, APIResponse, DocumentId, FileUploadResult } from '../dto';
-import { ensure, Obj } from './index';
-
-const SECRET_PLACEHOLDER = '{ SECRET }';
+import { ensure } from './index';
 
 export type RPCResponse<Request extends APIRequest> = Extract<
   APIResponse,
   { typeName: Request['typeName'] }
 >;
 
-export async function doRPC<Request extends APIRequest>(
-  url: string,
+/** Sends a UI API request and infers the response from its operation name. */
+export async function rpc<Request extends APIRequest>(
   request: Request,
   signal?: AbortSignal,
 ): Promise<RPCResponse<Request>> {
-  const containsSecret = '$secret' in request;
+  console.debug('RPC: %s', request.typeName);
 
-  console.debug('RPC: %s', request.typeName, containsSecret ? SECRET_PLACEHOLDER : request);
-
-  const onAbort = () => {
-    console.debug(
-      'RPC: aborted %s',
-      request.typeName,
-      containsSecret ? SECRET_PLACEHOLDER : request,
-    );
-  };
-  signal?.addEventListener('abort', onAbort);
-
+  let responseError: Error;
   try {
-    if (containsSecret) {
-      // @ts-expect-error remove marker prop
-      delete request.$secret;
-    }
-
-    const response = await fetch(url, {
+    const response = await fetch(`${window.CONFIG.basePath}/api`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -43,56 +27,32 @@ export async function doRPC<Request extends APIRequest>(
 
     const message = await response.text();
 
-    if (!response.ok) {
-      throw new Error(`API call failed: ${response.status}\n${message}`);
+    if (response.ok) {
+      return JSON.parse(message) as RPCResponse<Request>;
     }
 
-    const parsedResponse = JSON.parse(message) as RPCResponse<Request>;
-
-    return parsedResponse;
+    responseError = new Error(`API call failed: ${response.status}\n${message}`);
   } catch (e) {
-    const isAbortError = e instanceof Error && e.name === 'AbortError';
-
-    // we log the abort error in the signal event handler above
-    if (!isAbortError) {
-      console.error(e);
+    if (e instanceof Error && e.name === 'AbortError') {
+      console.debug('RPC: aborted %s', request.typeName);
+    } else {
+      console.error('RPC: failed %s', request.typeName);
     }
     throw e;
-  } finally {
-    signal?.removeEventListener('abort', onAbort);
   }
+
+  console.error('RPC: failed %s\n%s', request.typeName, responseError.message);
+  throw responseError;
 }
 
-type SerdeEnum = {
-  typeName: string;
-};
-
-type ProxyHandlers<Request extends SerdeEnum, Response extends SerdeEnum> = {
-  [key in Request['typeName']]: (
-    request: Omit<Extract<Request, { typeName: key }>, 'typeName'>,
-    signal?: AbortSignal,
-  ) => Promise<Extract<Response, { typeName: key }>>;
-};
-
-function createRPCProxy<Request extends SerdeEnum, Response extends SerdeEnum>(
-  url: string,
-): ProxyHandlers<Request, Response> {
-  return new Proxy(
-    {},
-    {
-      get(_, prop: string) {
-        return (params: Obj, signal?: AbortSignal) =>
-          doRPC(url, { typeName: prop, ...params } as APIRequest, signal);
-      },
-    },
-  ) as ProxyHandlers<Request, Response>;
+/** Uploads files and publishes the assets the server kept, even if a later file failed. */
+export async function uploadAssets(files: File[], signal?: AbortSignal): Promise<FileUploadResult> {
+  const result = await uploadFile(files, signal);
+  dispatchDocumentChangeEvent(result.ids);
+  return result;
 }
 
-export const API_ENDPOINT = `${window.CONFIG.basePath}/api`;
-
-export const RPC = createRPCProxy<APIRequest, APIResponse>(API_ENDPOINT);
-
-export async function uploadFile(files: File[], signal?: AbortSignal): Promise<FileUploadResult> {
+async function uploadFile(files: File[], signal?: AbortSignal): Promise<FileUploadResult> {
   ensure(files.length > 0, 'No files to upload provided');
 
   console.debug('Uploading %s files', files.length);

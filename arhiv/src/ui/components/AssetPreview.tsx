@@ -5,7 +5,6 @@ import { isAudio, isImage } from '../utils/index';
 import { getAssetUrl, getScaledImageUrl } from '../utils/network';
 import { Button } from './Button';
 import { AudioPlayer } from './AudioPlayer/AudioPlayer';
-import { SuspenseImage } from './SuspenseImage';
 import { RefClickHandlerContext } from './Ref';
 import { Dialog } from './Dialog';
 
@@ -53,29 +52,31 @@ export function AssetPreview({ assetId, data }: AssetPreviewProps) {
   const assetUrl = getAssetUrl(assetId);
 
   if (isImage(mediaType)) {
-    if (showImageModal) {
-      return (
-        <Dialog
-          className="w-fit max-w-full"
-          title={data['filename'] as string}
-          onHide={() => {
-            setShowImageModal(false);
+    return (
+      <>
+        <button
+          type="button"
+          className="block mx-auto cursor-pointer"
+          aria-label="Open full-size image"
+          aria-haspopup="dialog"
+          onClick={() => {
+            setShowImageModal(true);
           }}
         >
-          <img className="max-w-full mx-auto" src={assetUrl} />
-        </Dialog>
-      );
-    }
-
-    return (
-      <SuspenseImage
-        src={getImageUrl(assetId, size)}
-        alt=""
-        className="max-h-96 mx-auto"
-        onClick={() => {
-          setShowImageModal(true);
-        }}
-      />
+          <img src={getImageUrl(assetId, size)} alt="" decoding="async" className="max-h-96" />
+        </button>
+        {showImageModal && (
+          <Dialog
+            className="w-fit max-w-full"
+            title={data['filename'] as string}
+            onHide={() => {
+              setShowImageModal(false);
+            }}
+          >
+            <img className="max-w-full mx-auto" src={assetUrl} alt="" />
+          </Dialog>
+        )}
+      </>
     );
   }
 

@@ -1,13 +1,13 @@
 import { useEffect, useState, type PropsWithChildren } from 'react';
 import { DocumentDTO } from '../../dto';
+import { dispatchDocumentChangeEvent } from '../../documentChanges';
 import { useUnsavedChangesWarning } from '../../utils/hooks';
-import { RPC } from '../../utils/network';
+import { rpc } from '../../utils/network';
 import { Button } from '../../components/Button';
 import { DropdownMenu, DropdownOptions } from '../../components/DropdownMenu';
 import { CardContainer } from '../CardContainer';
 import { useIsFormDirty } from '../../components/Form/Form';
 import { ProgressLocker } from '../../components/ProgressLocker';
-import { dispatchDocumentChangeEvent } from '../documentChangeUtils';
 import { useCardLock } from '../CardsController';
 import { EraseDocumentConfirmationDialog } from '../DocumentEditor/EraseDocumentConfirmationDialog';
 import { DocumentViewerHead } from './DocumentViewerHead';
@@ -21,6 +21,7 @@ import { CONFLICT_INDICATOR, STAGED_INDICATOR } from './Indicators';
 export type EditableCardProps = {
   document: DocumentDTO;
   isUpdating: boolean;
+  readError: Error | null;
   options: DropdownOptions;
   otherDraft: boolean;
 };
@@ -29,6 +30,7 @@ export type EditableCardProps = {
 export function EditableCard({
   document,
   isUpdating,
+  readError,
   options,
   otherDraft,
   children,
@@ -82,6 +84,7 @@ export function EditableCard({
       documentType={document.documentType}
       toolbarTitle={<DocumentTitle documentType={document.documentType} title={document.title} />}
       showTitleOnScroll
+      readError={readError}
       rightToolbar={
         isDirty && (
           <>
@@ -144,7 +147,8 @@ export function EditableCard({
             throw new Error('lock key is missing');
           }
 
-          const submitResult = await RPC.SaveDocument({
+          const submitResult = await rpc({
+            typeName: 'SaveDocument',
             lockKey,
             id: document.id,
             data,
@@ -155,7 +159,11 @@ export function EditableCard({
             return submitResult.errors;
           }
 
-          dispatchDocumentChangeEvent([document.id]);
+          dispatchDocumentChangeEvent([
+            document.id,
+            ...document.collections.map(({ id }) => id),
+            ...collections,
+          ]);
         }}
       />
 

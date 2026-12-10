@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { JSONObj } from '../../../utils/index';
-import { RPC } from '../../../utils/network';
+import { rpc } from '../../../utils/network';
 import { Form } from '../../../components/Form/Form';
 import { ErrorMessage } from '../../../components/ErrorMessage';
 import { Button } from '../../../components/Button';
@@ -39,10 +39,10 @@ export function ExportKeyForm({ onSuccess }: Props) {
     setInProgress(true);
 
     try {
-      const { key, qrcodeSvgBase64, htmlPage } = await RPC.ExportKey({
+      const { key, qrcodeSvgBase64, htmlPage } = await rpc({
+        typeName: 'ExportKey',
         password: password as string,
         exportPassword: exportPassword as string,
-        $secret: true,
       });
 
       onSuccess({ key, qrcodeSvgBase64, htmlPage });

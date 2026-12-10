@@ -26,6 +26,22 @@ test('keyboard search restores focus on Escape and opens a selected record', asy
   await expect(page.getByRole('textbox', { name: /^title/ })).toHaveValue(note.title);
 });
 
+test('an uncached document opens when the browser reports offline', async ({ page }) => {
+  await page.goto(origin);
+  await page.getByRole('button', { name: archiveSearch, exact: true }).click();
+  const result = page.getByRole('dialog', { name: archiveSearch }).getByText(note.title, {
+    exact: true,
+  });
+  await expect(result).toBeVisible();
+
+  // Signal offline without interrupting requests to the local API.
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'));
+  });
+  await result.click();
+  await expect(page.getByRole('textbox', { name: /^title/ })).toHaveValue(note.title);
+});
+
 test('commit keeps its label and is disabled while pending, then reports failure', async ({
   page,
 }) => {

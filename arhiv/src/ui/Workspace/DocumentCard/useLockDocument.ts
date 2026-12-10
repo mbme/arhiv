@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DocumentId, DocumentLockKey } from '../../dto';
-import { RPC } from '../../utils/network';
+import { rpc } from '../../utils/network';
 
 /** Acquire a server lock for this editor and release it when the edit ends. */
 export function useLockDocument(id: DocumentId, lock: boolean) {
@@ -15,12 +15,12 @@ export function useLockDocument(id: DocumentId, lock: boolean) {
     let ownedKey: DocumentLockKey | null = null;
     let editing = true;
     const unlock = (key: DocumentLockKey) => {
-      void RPC.UnlockDocument({ id, lockKey: key }).catch((e: unknown) => {
+      void rpc({ typeName: 'UnlockDocument', id, lockKey: key }).catch((e: unknown) => {
         console.error(`Failed to unlock document ${id}`, e);
       });
     };
 
-    void RPC.LockDocument({ id }).then(
+    void rpc({ typeName: 'LockDocument', id }).then(
       ({ lockKey: key }) => {
         if (!editing) {
           unlock(key);

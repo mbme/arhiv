@@ -1,7 +1,7 @@
 import { DropdownMenu } from '../../components/DropdownMenu';
 import { Button, IconButton } from '../../components/Button';
 import { useAppController } from '../../controller';
-import { RPC } from '../../utils/network';
+import { rpc } from '../../utils/network';
 
 /** App-wide utilities live in the sidebar when docked and in the toolbar otherwise. */
 export function ArhivMenu({
@@ -68,7 +68,7 @@ export function ArhivMenu({
           text: 'Lock Arhiv',
           icon: 'lock',
           onClick: () => {
-            RPC.LockArhiv({}).then(
+            rpc({ typeName: 'LockArhiv' }).then(
               () => {
                 location.reload();
               },

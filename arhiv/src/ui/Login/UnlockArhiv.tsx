@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useQuery } from '../utils/hooks';
-import { RPC } from '../utils/network';
+import { useAsyncAction } from '../utils/hooks';
+import { rpc } from '../utils/network';
 import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { Icon } from '../components/Icon';
@@ -14,19 +14,22 @@ export function UnlockArhiv() {
 
   const [password, setPassword] = useState<string>();
 
-  const { error, inProgress, triggerRefresh } = useQuery(async (abortSignal) => {
-    try {
-      const response = await RPC.UnlockArhiv({ password, $secret: true }, abortSignal);
-      if (response.outcome === 'unlocked') {
-        location.reload();
-      } else {
+  const { error, inProgress, run } = useAsyncAction(
+    async (abortSignal) => {
+      try {
+        const response = await rpc({ typeName: 'UnlockArhiv', password }, abortSignal);
+        if (response.outcome === 'unlocked') {
+          location.reload();
+        } else {
+          setInitialized(true);
+        }
+      } catch (e) {
         setInitialized(true);
+        throw e;
       }
-    } catch (e) {
-      setInitialized(true);
-      throw e;
-    }
-  });
+    },
+    { runOnMount: true },
+  );
 
   const isUnlocking = !initialized || inProgress;
 
@@ -48,7 +51,7 @@ export function UnlockArhiv() {
           <span className="text-sm text-gray-400">Unlocking...</span>
         </div>
       ) : (
-        <Form className="flex flex-col max-w-md items-center gap-4" onSubmit={triggerRefresh}>
+        <Form className="flex flex-col max-w-md items-center gap-4" onSubmit={run}>
           {error && <ErrorMessage className="pl-1 my-2">{String(error)}</ErrorMessage>}
 
           <label>

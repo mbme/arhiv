@@ -5,12 +5,13 @@ import { JSXChildren } from '../utils/jsx';
 import { useScrollHandler, useScrollRestoration } from '../utils/hooks';
 import { IconButton } from '../components/Button';
 import { Icon } from '../components/Icon';
+import { QueryError } from '../components/QueryError';
 import { FORM_VIEWPORT_CLASSNAME } from '../components/Form/Form';
 import { useCardContext } from './CardsController';
 import { useCardTarget } from './cardTargets';
 
 type CardContainerProps = {
-  children: JSXChildren;
+  children?: JSXChildren;
   leftToolbar?: JSXChildren;
   rightToolbar?: JSXChildren;
   title?: string;
@@ -18,6 +19,10 @@ type CardContainerProps = {
   /** Custom toolbar rendering for a nonempty title; navigation still uses the text. */
   toolbarTitle?: JSXChildren;
   showTitleOnScroll?: boolean;
+  /** Show the loading body before there is content to restore scroll against. */
+  pending?: boolean;
+  /** Report a failed read without replacing any card content already loaded. */
+  readError?: Error | null;
   skipBack?: boolean;
   skipClose?: boolean;
   className?: string;
@@ -30,6 +35,8 @@ export function CardContainer({
   documentType,
   toolbarTitle,
   showTitleOnScroll = false,
+  pending = false,
+  readError,
   skipBack,
   skipClose,
   className,
@@ -68,8 +75,9 @@ export function CardContainer({
   });
 
   const fallback = (
-    <div className="card-content flex items-center justify-center grow">
+    <div role="status" className="card-content flex items-center justify-center grow">
       <Icon variant="spinner" className="h-10 w-10 opacity-50" />
+      <span className="sr-only">Loading…</span>
     </div>
   );
 
@@ -113,11 +121,16 @@ export function CardContainer({
         </div>
       </div>
 
-      <Suspense fallback={fallback}>
-        <div className={cx('card-content', FORM_VIEWPORT_CLASSNAME, className)} ref={setEl}>
-          {children}
-        </div>
-      </Suspense>
+      {pending ? (
+        fallback
+      ) : (
+        <Suspense fallback={fallback}>
+          <div className={cx('card-content', FORM_VIEWPORT_CLASSNAME, className)} ref={setEl}>
+            {readError && <QueryError error={readError} />}
+            {children}
+          </div>
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -34,46 +34,40 @@ export function useShallowMemo<T>(value: T): T {
   return valueRef.current;
 }
 
-type Options<TResult> = {
-  refreshIfChange?: Inputs;
-  refreshOnMount?: boolean;
+type AsyncActionOptions<TResult> = {
+  runOnMount?: boolean;
   onSuccess?: (result: TResult) => void;
   onError?: (error: unknown) => void;
 };
 
-type QueryHookResult<TResult> = {
+type AsyncActionResult<TResult> = {
   result?: TResult;
   inProgress: boolean;
   error?: Error | string;
-  triggerRefresh: Callback;
-  requestTs: number; // millis
+  run: Callback;
 };
 
-// TODO refetch on focus, refetch on reconnect, cache
-// inspired by https://swr.vercel.app/docs/api
-export function useQuery<TResult>(
+/** Runs an uncached action on demand unless `runOnMount` is enabled. */
+export function useAsyncAction<TResult>(
   cb: (signal: AbortSignal) => Promise<TResult>,
-  options: Options<TResult> = {},
-): QueryHookResult<TResult> {
+  options: AsyncActionOptions<TResult> = {},
+): AsyncActionResult<TResult> {
   const cbRef = useLatestRef(cb);
   const optionsRef = useLatestRef(options);
 
   const [inProgress, setInProgress] = useState(false);
   const [result, setResult] = useState<TResult>();
   const [error, setError] = useState<Error | string>();
-  const [requestTs, setRequestTs] = useState(0);
 
   const [counter, setCounter] = useState(0);
 
   useEffect(() => {
-    const refreshOnMount = optionsRef.current.refreshOnMount ?? true;
-    if (counter === 0 && !refreshOnMount) {
+    if (counter === 0 && !optionsRef.current.runOnMount) {
       return;
     }
 
     const controller = new AbortController();
     setInProgress(true);
-    setRequestTs(Date.now());
 
     cbRef.current(controller.signal).then(
       (result) => {
@@ -96,12 +90,7 @@ export function useQuery<TResult>(
     };
   }, [counter, cbRef, optionsRef]);
 
-  const inputsMemo = useShallowMemo(options.refreshIfChange ?? []);
-  useUpdateEffect(() => {
-    setCounter(counter + 1);
-  }, [inputsMemo]);
-
-  const triggerRefresh = useCallback(() => {
+  const run = useCallback(() => {
     setCounter((counter) => counter + 1);
   }, []);
 
@@ -109,8 +98,7 @@ export function useQuery<TResult>(
     result,
     error,
     inProgress,
-    requestTs,
-    triggerRefresh,
+    run,
   };
 }
 
@@ -288,14 +276,6 @@ export function useScrollHandler(el: HTMLElement | null, handler: (x: number, y:
       el.removeEventListener('scroll', onScroll);
     };
   }, [el, handlerRef]);
-}
-
-export function useForceRender(): Callback {
-  const [, setCounter] = useState(0);
-
-  return useCallback(() => {
-    setCounter((value) => value + 1);
-  }, []);
 }
 
 export function useIsPageVisible(): boolean {

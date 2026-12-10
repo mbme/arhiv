@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { DocumentId, DocumentType } from '../../dto';
 import { Callback } from '../../utils/index';
-import { useQuery } from '../../utils/hooks';
-import { RPC } from '../../utils/network';
+import { useAsyncAction } from '../../utils/hooks';
+import { rpc } from '../../utils/network';
 import { Button } from '../../components/Button';
 import { QueryError } from '../../components/QueryError';
 import { Dialog } from '../../components/Dialog';
@@ -20,18 +20,13 @@ export function LockError({ documentId, documentType, error: lockError, onForceU
   const {
     error: unlockError,
     inProgress,
-    triggerRefresh,
-  } = useQuery(
-    async (abortSignal) => {
-      await RPC.UnlockDocument({ id: documentId, forceUnlock: true }, abortSignal);
-      setShowConfirmation(false);
-      showToast({ level: 'info', message: `Unlocked document ${documentId}` });
-      onForceUnlock();
-    },
-    {
-      refreshOnMount: false,
-    },
-  );
+    run,
+  } = useAsyncAction(async (abortSignal) => {
+    await rpc({ typeName: 'UnlockDocument', id: documentId, forceUnlock: true }, abortSignal);
+    setShowConfirmation(false);
+    showToast({ level: 'info', message: `Unlocked document ${documentId}` });
+    onForceUnlock();
+  });
 
   const hideModal = () => {
     if (inProgress) {
@@ -47,7 +42,7 @@ export function LockError({ documentId, documentType, error: lockError, onForceU
         Cancel
       </Button>
 
-      <Button variant="primary" alarming onClick={triggerRefresh} busy={inProgress}>
+      <Button variant="primary" alarming onClick={run} busy={inProgress}>
         UNLOCK
       </Button>
     </>

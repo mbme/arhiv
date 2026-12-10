@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { DocumentId } from '../../dto';
+import { dispatchDocumentChangeEvent } from '../../documentChanges';
 import { Callback, formatBytes } from '../../utils/index';
-import { useQuery } from '../../utils/hooks';
-import { RPC } from '../../utils/network';
+import { useAsyncAction } from '../../utils/hooks';
+import { rpc } from '../../utils/network';
 import { Button } from '../Button';
 import { Dialog } from '../Dialog';
 import { QueryError } from '../QueryError';
@@ -16,15 +17,11 @@ type Props = {
 export function FilePickerConfirmationDialog({ filePath, size, onAssetCreated, onCancel }: Props) {
   const [removeFile, setRemoveFile] = useState(false);
 
-  const { error, inProgress, triggerRefresh } = useQuery(
-    async (abortSignal) => {
-      const { id } = await RPC.CreateAsset({ filePath, removeFile }, abortSignal);
-      onAssetCreated(id);
-    },
-    {
-      refreshOnMount: false,
-    },
-  );
+  const { error, inProgress, run } = useAsyncAction(async (abortSignal) => {
+    const { id } = await rpc({ typeName: 'CreateAsset', filePath, removeFile }, abortSignal);
+    dispatchDocumentChangeEvent([id]);
+    onAssetCreated(id);
+  });
 
   const onHide = () => {
     if (!inProgress) {
@@ -38,7 +35,7 @@ export function FilePickerConfirmationDialog({ filePath, size, onAssetCreated, o
         Cancel
       </Button>
 
-      <Button variant="primary" busy={inProgress} onClick={triggerRefresh}>
+      <Button variant="primary" busy={inProgress} onClick={run}>
         Create asset
       </Button>
     </>

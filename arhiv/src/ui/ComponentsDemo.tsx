@@ -24,7 +24,7 @@ import { QueryError } from './components/QueryError';
 import { Ref } from './components/Ref';
 import { Spoiler } from './components/Spoiler';
 import { showToast } from './components/Toaster';
-import { SuspenseCacheProvider } from './components/SuspenseCacheProvider';
+import { WorkspaceQueryProvider } from './Workspace/WorkspaceQueryProvider';
 
 export function ComponentsDemo() {
   const [wrapperEl, setWrapperEl] = useState<HTMLElement | null>(null);
@@ -32,7 +32,7 @@ export function ComponentsDemo() {
   useScrollRestoration(wrapperEl, 'components-demo-scroll');
 
   return (
-    <SuspenseCacheProvider cacheId="components-demo">
+    <WorkspaceQueryProvider>
       <Suspense fallback={<div />}>
         <div className="var-bg-color h-full overflow-auto" ref={setWrapperEl}>
           <IconButton
@@ -293,7 +293,7 @@ export function ComponentsDemo() {
           </div>
         </div>
       </Suspense>
-    </SuspenseCacheProvider>
+    </WorkspaceQueryProvider>
   );
 }
 

@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ensure } from '../utils/index';
 import { DocumentId, DocumentType } from '../dto';
-import { useSuspenseQuery } from '../utils/suspense';
+import { documentBatchQuery } from '../queries/documentQueries';
 import { DocumentPicker } from './DocumentPicker';
 import { Button, IconButton } from './Button';
 import { Ref } from './Ref';
+import { QueryError } from './QueryError';
 
 type Props = {
   ids: DocumentId[];
@@ -17,10 +19,7 @@ export function CollectionPicker({ collectionTypes, ids, onChange, readonly }: P
 
   const [showPicker, setShowPicker] = useState(false);
 
-  const { value, isUpdating } = useSuspenseQuery({
-    typeName: 'GetDocuments',
-    ids,
-  });
+  const { data, error, isFetching } = useQuery(documentBatchQuery(ids));
 
   return (
     <>
@@ -39,7 +38,8 @@ export function CollectionPicker({ collectionTypes, ids, onChange, readonly }: P
         />
       )}
 
-      {value.documents.map((item) => (
+      {error && <QueryError error={error} />}
+      {data?.documents.map((item) => (
         <div key={item.id} className="flex items-center gap-4">
           <Ref documentId={item.id} documentType={item.documentType} documentTitle={item.title} />
 
@@ -61,7 +61,7 @@ export function CollectionPicker({ collectionTypes, ids, onChange, readonly }: P
           onClick={() => {
             setShowPicker(true);
           }}
-          busy={isUpdating}
+          busy={isFetching}
         >
           Pick {collectionTypes.join(', ')}...
         </Button>

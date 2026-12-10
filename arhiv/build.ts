@@ -7,7 +7,7 @@ const options: BuildOptions = {
   entryPoints: {
     index: './src/ui/index.tsx',
   },
-  outdir: './public',
+  outdir: process.env.ARHIV_UI_OUT_DIR || './public',
 
   target: ['es2019'],
   bundle: true,
@@ -26,7 +26,23 @@ const options: BuildOptions = {
 };
 
 if (watch) {
-  const context = await esbuild.context(options);
+  const context = await esbuild.context({
+    ...options,
+    plugins: [
+      {
+        name: 'watch-ready',
+        setup(build) {
+          let ready = false;
+          build.onEnd((result) => {
+            if (!ready && result.errors.length === 0) {
+              ready = true;
+              console.log('Arhiv JS watcher: first build succeeded');
+            }
+          });
+        },
+      },
+    ],
+  });
   await context.watch();
 } else {
   await esbuild.build(options);

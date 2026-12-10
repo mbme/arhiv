@@ -2,6 +2,7 @@
 
 home := env("HOME")
 root := home + "/temp/arhiv"
+server_port := "8443"
 debug_log_level := "debug,h2=info,rustls=info,i18n_embed=warn,arhiv::support::http_server=info,hyper=info,axum::rejection=trace,keyring=info"
 
 # WARN: the --platform MUST match minSdk from build.gradle
@@ -11,32 +12,21 @@ alias c := check
 
 arhiv *PARAMS:
   pnpm --filter ./arhiv run build
-  DEV_ARHIV_ROOT="{{root}}" SERVER_PORT=8443 cargo run -p arhiv-cli --bin arhiv {{PARAMS}}
+  DEV_ARHIV_ROOT="{{root}}" SERVER_PORT={{server_port}} cargo run -p arhiv-cli --bin arhiv {{PARAMS}}
 
 run:
   cd arhiv; pnpm run clean; tmux new-session -s arhiv \
-     'DEV_ARHIV_ROOT={{root}} SERVER_PORT=8443 RUST_LOG={{debug_log_level}} BROWSER=chromium cargo run -p arhiv-cli --bin arhiv server --browser' \; \
+     'DEV_ARHIV_ROOT={{root}} SERVER_PORT={{server_port}} RUST_LOG={{debug_log_level}} BROWSER=chromium cargo run -p arhiv-cli --bin arhiv server --browser' \; \
      split-window -h 'pnpm run watch:js' \; \
      split-window 'pnpm run watch:css' \; \
      select-pane -t 0
 
+[positional-arguments]
+[env("DEV_ARHIV_ROOT", root)]
+[env("SERVER_PORT", server_port)]
+[env("RUST_LOG", debug_log_level)]
 desktop *ARGS:
-  #!/usr/bin/env bash
-  set -euxo pipefail
-
-  pnpm --filter ./arhiv run build
-  pnpm --filter ./arhiv-desktop run build
-
-  export DEV_ARHIV_ROOT={{root}}
-  export SERVER_PORT=8443
-  export RUST_LOG={{debug_log_level}}
-
-  cargo build -p arhiv-cli
-
-  export ARHIV_BIN="{{justfile_directory()}}/target/debug/arhiv"
-  export ELECTRON_OZONE_PLATFORM_HINT=wayland
-
-  pnpm --filter ./arhiv-desktop run start {{ARGS}}
+  bash arhiv-desktop/scripts/dev-session.sh "$@"
 
 print-version:
   @echo $(git describe --abbrev=0 --tags --always)
@@ -98,6 +88,10 @@ check-rs:
 
 check-ts:
   pnpm run check
+
+# Run browser tests, optionally filtered by file name.
+test-ui *ARGS:
+  pnpm --filter ./arhiv run test:browser {{ARGS}}
 
 check: check-rs check-ts
 

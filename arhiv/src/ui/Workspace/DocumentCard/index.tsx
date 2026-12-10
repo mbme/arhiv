@@ -1,8 +1,12 @@
+import { useMemo } from 'react';
+import { computed } from '@preact/signals-core';
 import { isAsset, isErasedDocument, isProject } from '../../utils/schema';
 import { useSuspenseQuery } from '../../utils/suspense';
 import { copyTextToClipbard } from '../../utils/index';
 import { TASK_DOCUMENT_TYPE } from '../../dto';
-import { Card, useCardContext } from '../controller';
+import { Card, useCardContext } from '../CardsController';
+import { useAppController } from '../../controller';
+import { useSignal } from '../../utils/hooks';
 import { DropdownOptions } from '../../components/DropdownMenu';
 import { showToast } from '../../components/Toaster';
 import { useDocumentChange } from '../documentChangeUtils';
@@ -15,6 +19,13 @@ type DocumentCard = Extract<Card, { variant: 'document' }>;
 
 export function DocumentCardContainer() {
   const { card, controller } = useCardContext<DocumentCard>();
+  const { workspace } = useAppController();
+  const otherDraft = useSignal(
+    useMemo(
+      () => computed(() => workspace.hasOtherDraft(card.documentId, card.id)),
+      [workspace, card.documentId, card.id],
+    ),
+  );
 
   const {
     value: document,
@@ -54,7 +65,14 @@ export function DocumentCardContainer() {
   ];
 
   if (card.forceEditor) {
-    return <DocumentCard document={document} isUpdating={isUpdating} options={documentActions} />;
+    return (
+      <DocumentCard
+        document={document}
+        isUpdating={isUpdating}
+        options={documentActions}
+        otherDraft={otherDraft}
+      />
+    );
   }
 
   if (isErasedDocument(document.documentType)) {
@@ -62,7 +80,14 @@ export function DocumentCardContainer() {
   }
 
   if (isAsset(document.documentType)) {
-    return <AssetCard document={document} isUpdating={isUpdating} options={documentActions} />;
+    return (
+      <AssetCard
+        document={document}
+        isUpdating={isUpdating}
+        options={documentActions}
+        otherDraft={otherDraft}
+      />
+    );
   }
 
   if (isProject(document.documentType)) {
@@ -85,5 +110,12 @@ export function DocumentCardContainer() {
     );
   }
 
-  return <DocumentCard document={document} isUpdating={isUpdating} options={documentActions} />;
+  return (
+    <DocumentCard
+      document={document}
+      isUpdating={isUpdating}
+      options={documentActions}
+      otherDraft={otherDraft}
+    />
+  );
 }

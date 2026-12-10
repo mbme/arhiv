@@ -18,6 +18,7 @@ Use the most targeted check first, then broaden when needed:
 
 - Rust: `just check-rs`.
 - TypeScript/UI/desktop/root linting: `just check-ts`.
+- UI behavior (focus, shortcuts, responsive layout, editor lifecycle): `just test-ui`. Uses `/usr/bin/chromium` and mocked RPCs; no Arhiv server or data needed.
 - Full local gate: `just check`.
 - Markdown: format the intended files with the repository-local `oxfmt`, then validate the same scope with `oxfmt --check`.
 - Dev server: `just run`.
@@ -101,7 +102,7 @@ in that area:
 - Keep outbound network/download workflows in `arhiv`; `baza` owns completed local files, encrypted blob storage, schema rules, staging, and other core database behavior.
 - Prefer pure-Rust libraries; avoid dependencies that require C/C++ code or native libraries unless explicitly approved.
 - Use readable, exact release tags for external GitHub Actions; do not SHA-pin them because SHA pinning is unnecessary for this project.
-- Prefer native HTML for simple UI controls. Use Base UI for composite controls that need managed focus, keyboard navigation, or popup positioning. Keep styling in Arhiv's shared components.
+- Reuse Arhiv’s shared controls; if you need a new visual variant, add it to the shared component rather than styling a replacement in feature CSS. Prefer native HTML for simple UI controls. Use Base UI for composite controls that need managed focus, keyboard navigation, or popup positioning.
 - Use shadcn/ui as a reference for component patterns; keep Arhiv's own theme and shared component APIs.
 - Use Lucide for new generic UI icons. Keep document-type icon choices centralized in `arhiv/src/ui/components/DocumentIcon.tsx`.
 
@@ -118,4 +119,4 @@ in that area:
 - Prefer positive phrasing in code comments and guidance; describe intended ownership and behavior directly rather than framing APIs by what they do not do.
 - Keep behavior documentation humane and concise: documents describe behavior rather than source-code layout, while code implements that behavior.
 - Add high-value logs around meaningful workflow transitions, security- or data-sensitive decisions, and successful boundary conversions; keep pure helpers quiet and avoid noisy implementation traces.
-- Add focused unit tests for durable rules, pure decision logic, boundary behavior, and changed code that owns high-value pure logic, durable rules, or edge-case behavior. Prefer small focused tests over broad incidental coverage and avoid brittle infrastructure.
+- Add focused unit tests for durable rules, pure decision logic, boundary behavior, and changed code that owns high-value pure logic, durable rules, or edge-case behavior. Prefer small focused tests over broad incidental coverage and avoid brittle infrastructure. For UI changes, see [when to choose unit, component, or Playwright tests](CONTRIBUTING.md#ui-tests).

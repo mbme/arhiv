@@ -186,8 +186,12 @@ class CodemirrorEditor {
     });
   }
 
+  /** Apply an editing command only while the user can change the document. */
   replaceSelections(updater: (value: string) => string) {
     const { state } = this.editor;
+    if (state.readOnly) {
+      return;
+    }
 
     const transaction = state.update(
       state.changeByRange((range) => {

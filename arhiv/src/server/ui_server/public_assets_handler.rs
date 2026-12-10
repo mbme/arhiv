@@ -8,6 +8,8 @@ use axum::{
 use axum_extra::headers::{self, HeaderMapExt};
 
 use crate::server::http_server::ServerError;
+#[cfg(all(not(feature = "embed-public"), debug_assertions))]
+use crate::server::http_server::add_no_cache_headers;
 use baza_common::get_mime_from_path;
 
 #[cfg(any(feature = "embed-public", not(debug_assertions)))]
@@ -39,6 +41,8 @@ pub async fn public_assets_handler(Path(asset): Path<String>) -> Result<Response
 
     let mut headers = HeaderMap::new();
     headers.typed_insert(headers::ContentType::from_str(&mime)?);
+    #[cfg(all(not(feature = "embed-public"), debug_assertions))]
+    add_no_cache_headers(&mut headers);
 
     Ok((StatusCode::OK, headers, data).into_response())
 }

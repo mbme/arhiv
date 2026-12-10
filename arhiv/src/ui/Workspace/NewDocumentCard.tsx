@@ -1,8 +1,10 @@
-import { useRef } from 'react';
+import { useState } from 'react';
 import { EMPTY_DATA } from '../dto';
 import { RPC } from '../utils/network';
 import { Button } from '../components/Button';
-import { Card, useCardContext } from './controller';
+import { useIsFormDirty } from '../components/Form/Form';
+import { useUnsavedChangesWarning } from '../utils/hooks';
+import { Card, useCardContext, useCardLock } from './CardsController';
 import { CardContainer } from './CardContainer';
 import { DocumentEditor } from './DocumentEditor/DocumentEditor';
 
@@ -13,7 +15,10 @@ export function NewDocumentCard() {
 
   const documentType = card.documentType;
 
-  const formRef = useRef<HTMLFormElement | null>(null);
+  const [form, setForm] = useState<HTMLFormElement | null>(null);
+  const isDirty = useIsFormDirty(form);
+  useCardLock(isDirty);
+  useUnsavedChangesWarning(isDirty);
 
   const onCancel = () => {
     controller.close(card.id);
@@ -32,7 +37,7 @@ export function NewDocumentCard() {
             variant="primary"
             disabled={!documentType}
             onClick={() => {
-              formRef.current?.requestSubmit();
+              form?.requestSubmit();
             }}
           >
             Create
@@ -44,7 +49,7 @@ export function NewDocumentCard() {
       <DocumentEditor
         key={documentType}
         autofocus
-        formRef={formRef}
+        formRef={setForm}
         readonlyOverride={false}
         documentType={documentType}
         data={card.data ?? EMPTY_DATA}

@@ -5,7 +5,7 @@ import { Ref } from '../components/Ref';
 import { showToast } from '../components/Toaster';
 import { Button } from '../components/Button';
 import { CardContainer } from './CardContainer';
-import { Card, useCardContext } from './controller';
+import { Card, useCardContext } from './CardsController';
 import { useDocumentChange } from './documentChangeUtils';
 
 type DocumentsListCard = Extract<Card, { variant: 'documents-list' }>;

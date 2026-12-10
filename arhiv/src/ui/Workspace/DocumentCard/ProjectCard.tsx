@@ -15,7 +15,7 @@ import { useShallowMemo } from '../../utils/hooks';
 import { useSuspenseQuery } from '../../utils/suspense';
 import { RPC } from '../../utils/network';
 import { CardContainer } from '../CardContainer';
-import { useCardContext } from '../controller';
+import { useCardContext } from '../CardsController';
 import { DropdownMenu, DropdownOptions } from '../../components/DropdownMenu';
 import { ProgressLocker } from '../../components/ProgressLocker';
 import { Markup } from '../../components/Markup';

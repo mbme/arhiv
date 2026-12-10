@@ -26,13 +26,33 @@ just check
 
 Focused checks are available as `just check-rs` and `just check-ts`.
 
+### UI tests
+
+Prefer a unit or component test when it can catch the regression directly.
+Use Playwright when the behavior depends on a real browser or on several parts
+of the UI working together. For example, test version comparisons in Node, but
+test whether Escape restores focus to the right control in Chromium. Keep
+edge cases in the narrower suite rather than repeating them at both levels.
+
+`just check-ts` includes the UI unit and component tests. To run only those:
+
+```sh
+pnpm --filter ./arhiv run test
+```
+
 The optional browser tests run the built UI in the system Chromium
 (`/usr/bin/chromium`) with a mocked API. No Playwright browser download is
 needed, and the tests do not start Arhiv or access local records.
 
 ```sh
-pnpm --filter ./arhiv run test:browser
+just test-ui
 ```
+
+Each run rebuilds the production UI into `arhiv/dist/browser-test/`.
+Run one browser test invocation at a time per checkout because they share
+the bundle directory.
+
+### Local development
 
 Start the development server and UI watchers with:
 
@@ -41,6 +61,8 @@ just run
 ```
 
 This recipe uses `tmux`. Start the Electron wrapper with `just desktop`.
+It rebuilds the UI as you edit; press `Ctrl+R` in the window to load the changes.
+Restart `just desktop` after changing Rust or Electron main-process code.
 
 The `production-mode` Cargo feature separates production data and credentials
 from development state. Production builds receive their displayed version

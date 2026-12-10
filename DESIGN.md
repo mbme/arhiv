@@ -17,6 +17,11 @@ the horizontal layout and scrolling. On a narrow screen, make each card usable
 on its own: put its title, state, and actions on the card rather than relying on
 a neighbor being visible.
 
+Use named workspaces to keep independent sets of cards within one Arhiv. The
+left list stays outside the scrolling cards when there's room and opens as a
+temporary drawer on narrow screens. Keep the current workspace name visible.
+Search and commit apply to the whole Arhiv.
+
 ## Put records before chrome
 
 In the [catalog](arhiv/src/ui/components/Catalog/Catalog.tsx), the title is the
@@ -44,10 +49,6 @@ defines those states and what commit and discard do.
 Explain conflicts and erasure in words rather than relying on warning color.
 For example, the erase dialog names the record and its history and asks for
 typed confirmation.
-
-**Possible follow-up:** The workspace **Save** button commits all staged
-changes. Consider clearer wording or nearby context for that scope; no
-replacement label is settled here.
 
 ## Keep controls usable across input modes and themes
 

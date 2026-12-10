@@ -10,8 +10,9 @@ type Props = {
   ids: DocumentId[];
   onChange: (newIds: DocumentId[]) => void;
   collectionTypes: DocumentType[];
+  readonly?: boolean;
 };
-export function CollectionPicker({ collectionTypes, ids, onChange }: Props) {
+export function CollectionPicker({ collectionTypes, ids, onChange, readonly }: Props) {
   ensure(collectionTypes.length > 0, 'collectionTypes must not be empty');
 
   const [showPicker, setShowPicker] = useState(false);
@@ -23,7 +24,7 @@ export function CollectionPicker({ collectionTypes, ids, onChange }: Props) {
 
   return (
     <>
-      {showPicker && (
+      {showPicker && !readonly && (
         <DocumentPicker
           documentTypes={collectionTypes}
           onSelected={({ id }) => {
@@ -42,25 +43,29 @@ export function CollectionPicker({ collectionTypes, ids, onChange }: Props) {
         <div key={item.id} className="flex items-center gap-4">
           <Ref documentId={item.id} documentType={item.documentType} documentTitle={item.title} />
 
-          <IconButton
-            icon="x"
-            size="sm"
-            onClick={() => {
-              onChange(ids.filter((id) => id !== item.id));
-            }}
-          />
+          {!readonly && (
+            <IconButton
+              icon="x"
+              size="sm"
+              onClick={() => {
+                onChange(ids.filter((id) => id !== item.id));
+              }}
+            />
+          )}
         </div>
       ))}
 
-      <Button
-        variant="text"
-        onClick={() => {
-          setShowPicker(true);
-        }}
-        busy={isUpdating}
-      >
-        Pick {collectionTypes.join(', ')}...
-      </Button>
+      {!readonly && (
+        <Button
+          variant="text"
+          onClick={() => {
+            setShowPicker(true);
+          }}
+          busy={isUpdating}
+        >
+          Pick {collectionTypes.join(', ')}...
+        </Button>
+      )}
     </>
   );
 }

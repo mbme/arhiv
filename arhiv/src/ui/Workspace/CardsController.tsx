@@ -1,11 +1,9 @@
 import { useEffect, createContext, useContext, startTransition } from 'react';
-import { effect, signal } from '@preact/signals-core';
-import { newId } from '../utils/index';
+import { signal } from '@preact/signals-core';
+import { newId, type NominalType } from '../utils/index';
 import { DocumentData, DocumentId, DocumentType } from '../dto';
 import { JSXChildren } from '../utils/jsx';
 import { useShallowMemo } from '../utils/hooks';
-import { storage } from '../utils/storage';
-import { useAppController } from '../controller';
 
 type CardVariant =
   | {
@@ -35,7 +33,8 @@ type CardVariant =
       documentIds: DocumentId[];
     };
 
-export type CardId = string;
+/** Identifies a card instance independently of the document it may display. */
+export type CardId = NominalType<string, 'CardId'>;
 
 export type Card = CardVariant & {
   id: CardId;
@@ -52,34 +51,23 @@ export function throwBadCardVariant(value: CardVariant) {
 
 type UpdateActionProps = Omit<Partial<CardVariant>, 'variant'>;
 
-export class WorkspaceController {
-  readonly $cards = signal<Card[]>([]);
-  readonly $showSearchDialog = signal<[boolean, string]>([false, '']);
-  readonly $showNewDocumentDialog = signal(false);
-  readonly $showExportKeyDialog = signal(false);
+/** Owns one workspace's open cards and their navigation stacks. */
+export class CardsController {
+  readonly $cards;
 
-  constructor() {
-    this.$cards.value = storage.getValue<Card[]>(STORAGE_KEY, []).map((card) => ({
-      ...card,
-      restored: true,
-    }));
-
-    effect(() => {
-      storage.setValue(STORAGE_KEY, this.$cards.value);
-    });
+  constructor(cards: Card[] = []) {
+    this.$cards = signal(cards);
   }
 
   open(newCardVariant: CardVariant) {
     const newCard = {
       ...newCardVariant,
-      id: newId(),
+      id: newId() as CardId,
       openTime: Date.now(),
     };
 
-    const cards = this.$cards.value;
-
     startTransition(() => {
-      this.$cards.value = [...cards, newCard];
+      this.$cards.value = [...this.$cards.value, newCard];
     });
   }
 
@@ -197,7 +185,7 @@ export class WorkspaceController {
 
     const newCard = {
       ...newCardVariant,
-      id: newId(),
+      id: newId() as CardId,
       openTime: Date.now(),
     };
 
@@ -232,51 +220,21 @@ export class WorkspaceController {
 
     return window.confirm('The card may contain unsaved changes. Continue?');
   }
-
-  showSearchDialog(query = '') {
-    this.$showSearchDialog.value = [true, query];
-  }
-
-  hideSearchDialog() {
-    this.$showSearchDialog.value = [false, ''];
-  }
-
-  showNewDocumentDialog() {
-    this.$showNewDocumentDialog.value = true;
-  }
-
-  hideNewDocumentDialog() {
-    this.$showNewDocumentDialog.value = false;
-  }
-
-  showExportKeyDialog() {
-    this.$showExportKeyDialog.value = true;
-  }
-
-  hideExportKeyDialog() {
-    this.$showExportKeyDialog.value = false;
-  }
-
-  reload() {
-    window.location.reload();
-  }
 }
-
-const STORAGE_KEY = 'workspace-state';
 
 type CardContextType = {
   card: Card;
-  controller: WorkspaceController;
+  controller: CardsController;
 };
 const CardContext = createContext<CardContextType | undefined>(undefined);
 
 type CardContextProviderProps = {
   card: Card;
+  controller: CardsController;
   children: JSXChildren;
 };
-export function CardContextProvider({ card, children }: CardContextProviderProps) {
-  const app = useAppController();
-  const value = useShallowMemo({ card, controller: app.workspace });
+export function CardContextProvider({ card, controller, children }: CardContextProviderProps) {
+  const value = useShallowMemo({ card, controller });
 
   return <CardContext.Provider value={value}>{children}</CardContext.Provider>;
 }

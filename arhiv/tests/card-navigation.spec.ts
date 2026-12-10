@@ -1,114 +1,16 @@
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import {
-  NOTE_DOCUMENT_TYPE,
-  type APIRequest,
-  type APIResponse,
-  type ArhivUIConfig,
-  type DocumentDTO,
-  type DocumentId,
-  type DocumentLockKey,
-} from '../src/ui/dto';
-
-const origin = 'http://arhiv.localhost';
-const note: DocumentDTO = {
-  id: '10000000-0000-0000-0000-000000000001' as DocumentId,
-  documentType: NOTE_DOCUMENT_TYPE,
-  title: 'Fixture note',
-  updatedAt: '2026-01-01T00:00:00Z',
-  data: { title: 'Fixture note' },
-  backrefs: [],
-  collections: [],
-  refs: [],
-  snapshotsCount: 1,
-  hasConflict: false,
-  isStaged: false,
-};
-const secondNote: DocumentDTO = {
-  ...note,
-  id: '10000000-0000-0000-0000-000000000002' as DocumentId,
-  title: 'Second note',
-  data: { title: 'Second note' },
-};
-const config: ArhivUIConfig = {
-  basePath: '',
-  storageDir: '',
-  schema: {
-    modules: [
-      {
-        document_type: NOTE_DOCUMENT_TYPE,
-        fields: [{ name: 'title', field_type: { String: {} }, mandatory: true, readonly: false }],
-      },
-    ],
-  },
-  useLocalStorage: true,
-  minPasswordLength: 8,
-  arhivMissing: false,
-  arhivKeyMissing: false,
-  arhivLocked: false,
-  devMode: false,
-  arhivVersion: 'test',
-  documentIdLength: note.id.length,
-};
-
-const responses: Partial<Record<APIRequest['typeName'], APIResponse>> = {
-  CountConflicts: { typeName: 'CountConflicts', conflictsCount: 0 },
-  ListDocuments: {
-    typeName: 'ListDocuments',
-    documents: [note, secondNote],
-    hasMore: false,
-    total: 2,
-  },
-  LockDocument: { typeName: 'LockDocument', lockKey: 'test-lock' as DocumentLockKey },
-  UnlockDocument: { typeName: 'UnlockDocument' },
-};
+import { interceptRPCs, mockArhiv, note, origin, secondNote } from './arhiv-fixture';
 
 test.beforeEach(async ({ page }) => {
-  // Load the built frontend without a running server or access to any local Arhiv data.
-  await page.route('**/*', (route) => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) {
-      return route.abort();
-    }
-
-    switch (url.pathname) {
-      case '/':
-        return route.fulfill({
-          contentType: 'text/html',
-          body: `<!doctype html>
-            <link rel="stylesheet" href="/index.css">
-            <main></main>
-            <script>window.CONFIG = ${JSON.stringify(config)}</script>
-            <script src="/index.js"></script>`,
-        });
-      case '/index.css':
-      case '/index.js':
-        return route.fulfill({
-          path: fileURLToPath(new URL(`../public${url.pathname}`, import.meta.url)),
-        });
-      case '/api': {
-        const request = route.request().postDataJSON() as APIRequest;
-        const document =
-          request.typeName === 'GetDocument'
-            ? [note, secondNote].find(({ id }) => id === request.id)
-            : undefined;
-        const response = document
-          ? { typeName: 'GetDocument', ...document }
-          : responses[request.typeName];
-        return response
-          ? route.fulfill({ json: response })
-          : route.fulfill({ status: 400, body: `Unexpected RPC: ${request.typeName}` });
-      }
-      default:
-        return route.fulfill({ status: 404 });
-    }
-  });
+  await mockArhiv(page);
 });
+
+const archiveSearch = 'Search all Arhiv';
 
 test('keyboard search restores focus on Escape and opens a selected record', async ({ page }) => {
   await page.goto(origin);
-  const searchButton = page.getByRole('button', { name: 'Search', exact: true });
-  const dialog = page.getByRole('dialog', { name: 'Search', exact: true });
+  const searchButton = page.getByRole('button', { name: archiveSearch, exact: true });
+  const dialog = page.getByRole('dialog', { name: archiveSearch, exact: true });
   const searchField = dialog.getByRole('searchbox');
 
   await searchButton.focus();
@@ -122,6 +24,35 @@ test('keyboard search restores focus on Escape and opens a selected record', asy
   await dialog.getByText(note.title, { exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('textbox', { name: /^title/ })).toHaveValue(note.title);
+});
+
+test('commit keeps its label and is disabled while pending, then reports failure', async ({
+  page,
+}) => {
+  let finishCommit!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finishCommit = resolve;
+  });
+  await interceptRPCs(page, {
+    Commit: async (route) => {
+      await pending;
+      await route.fulfill({ status: 500, body: 'Fixture commit failure' });
+    },
+  });
+  await page.goto(origin);
+  const commit = page.getByRole('button', { name: 'Commit all staged changes', exact: true });
+
+  try {
+    await commit.click();
+    await expect(commit).toBeDisabled();
+    await expect(commit).toHaveAttribute('aria-busy', 'true');
+    await expect(commit.getByText('All staged', { exact: false })).toBeVisible();
+  } finally {
+    finishCommit();
+  }
+
+  await expect(commit).toBeEnabled();
+  await expect(commit).toHaveAttribute('title', 'Commit failed');
 });
 
 test('dismissing erase confirmation returns focus to the document menu button', async ({
@@ -157,12 +88,16 @@ test('open cards and keyboard navigation preserve an unsaved edit', async ({ pag
 
   await title.fill(draft);
   await page.keyboard.press('Control+k');
-  await page.getByRole('dialog', { name: 'Search' }).getByText(secondNote.title).click();
+  await page.getByRole('dialog', { name: archiveSearch }).getByText(secondNote.title).click();
   await expect(second).toBeVisible();
 
   await page.getByRole('button', { name: 'Open cards' }).click();
   const menu = page.getByRole('menu');
-  await expect(menu.getByRole('menuitem')).toHaveText([note.title, secondNote.title]);
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    note.title,
+    secondNote.title,
+    'Close cards',
+  ]);
   await menu.getByRole('menuitem', { name: note.title }).click();
   await expect(first).toBeFocused();
   await expect(first).toBeInViewport({ ratio: 0.9 });
@@ -190,6 +125,9 @@ test('open cards and keyboard navigation preserve an unsaved edit', async ({ pag
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
 
+  const newButton = page.getByRole('button', { name: 'New document', exact: true });
+  await expect(newButton).toHaveAttribute('title', 'New document (Ctrl+N)');
+  await newButton.focus();
   await page.keyboard.press('Control+n');
   const newDocument = page.getByRole('dialog', { name: 'Create new document' });
   await expect(newDocument.getByRole('searchbox')).toBeFocused();
@@ -197,25 +135,38 @@ test('open cards and keyboard navigation preserve an unsaved edit', async ({ pag
   await expect(newDocument.getByRole('searchbox')).toBeFocused();
   await expect(newDocument.getByRole('searchbox')).toHaveValue('l');
   await page.keyboard.press('Escape');
+  await expect(newDocument).toBeHidden();
+  await expect(newButton).toBeFocused();
 
-  await page.getByRole('navigation').getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('button', { name: 'Arhiv menu' }).click();
   await menu.getByRole('menuitem', { name: 'Keyboard shortcuts' }).click();
   const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
   await expect(help.getByText('Next open card')).toBeVisible();
 });
 
-test('card shortcuts work immediately after restoring the workspace', async ({ page }) => {
+test('card shortcuts work after reload and across workspace switches', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 720 });
   await page.goto(origin);
-  const search = page.getByRole('dialog', { name: 'Search' });
+  const search = page.getByRole('dialog', { name: archiveSearch });
   const first = page.getByRole('group', { name: note.title, exact: true });
   const second = page.getByRole('group', { name: secondNote.title, exact: true });
 
-  for (const title of [note.title, secondNote.title]) {
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await search.getByText(title, { exact: true }).click();
-    await expect(search).toBeHidden();
+  async function openNotes() {
+    for (const title of [note.title, secondNote.title]) {
+      await page.getByRole('button', { name: archiveSearch, exact: true }).click();
+      await search.getByText(title, { exact: true }).click();
+      await expect(search).toBeHidden();
+    }
+    await expect(second).toBeVisible();
   }
-  await expect(second).toBeVisible();
+
+  await openNotes();
+  await page.getByRole('button', { name: 'New workspace', exact: true }).click();
+  const create = page.getByRole('dialog', { name: 'New workspace' });
+  await create.getByRole('textbox', { name: 'Workspace name' }).fill('Research');
+  await create.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Workspaces: Research' })).toBeVisible();
+  await openNotes();
 
   await page.reload();
   await expect(first).toBeVisible();
@@ -223,4 +174,26 @@ test('card shortcuts work immediately after restoring the workspace', async ({ p
   await expect(page.locator('body')).toBeFocused();
   await page.keyboard.press('l');
   await expect(first).toBeFocused();
+  await page.keyboard.press('l');
+  await expect(second).toBeFocused();
+  await page.keyboard.press('h');
+  await expect(first).toBeFocused();
+
+  // General mounts for the first time since reload; Research stays mounted.
+  for (const name of ['General', 'Research']) {
+    const workspace = page.getByRole('button', { name, exact: true });
+    await workspace.click();
+    await expect(first).toBeVisible();
+    await expect(second).toBeVisible();
+    await page.keyboard.press('l');
+    await expect(workspace).toBeFocused();
+    await workspace.blur();
+    await expect(page.locator('body')).toBeFocused();
+    await page.keyboard.press('l');
+    await expect(first).toBeFocused();
+    await page.keyboard.press('l');
+    await expect(second).toBeFocused();
+    await page.keyboard.press('h');
+    await expect(first).toBeFocused();
+  }
 });

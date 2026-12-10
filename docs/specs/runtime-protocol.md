@@ -104,6 +104,10 @@ CLI path:
 - With `--browser`, CLI logs `browserUrl`, starts the browser without blocking server startup, and reaps the browser child in the background.
 - On Unix, the browser starts in its own process group so terminal signal delivery to the CLI does not terminate the browser.
 
+Use one browser tab per Arhiv instance to keep workspace layouts from being
+overwritten. With multiple tabs open, a change in one tab can overwrite
+workspace layouts saved by another. This does not affect stored documents.
+
 Desktop path:
 
 - desktop process owns spawned CLI child process and kills it on process exit.

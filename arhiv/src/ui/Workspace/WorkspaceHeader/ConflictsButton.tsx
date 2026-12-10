@@ -16,20 +16,27 @@ export function ConflictsButton({ onClick }: Props) {
     triggerRefresh();
   });
 
-  if (result && result.conflictsCount === 0) {
+  if (!error && !result?.conflictsCount) {
     return null;
   }
 
+  const label = error ? 'Failed to fetch conflicts' : `Conflicts: ${result?.conflictsCount}`;
   return (
     <Button
-      variant="text"
-      alarming
+      variant="quiet"
+      size="compact"
       leadingIcon="error-triangle"
-      busy={inProgress}
-      title={error ? 'Failed to fetch conflicts' : undefined}
+      className="text-amber-800 dark:text-amber-300"
+      disabled={inProgress}
+      aria-label={label}
+      title={label}
       onClick={onClick}
     >
-      <span className="hidden xs:inline">{result?.conflictsCount} conflicts</span>
+      {result?.conflictsCount ? (
+        <span className="text-xs tabular-nums" aria-hidden="true">
+          {result.conflictsCount}
+        </span>
+      ) : null}
     </Button>
   );
 }

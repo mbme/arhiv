@@ -19,7 +19,6 @@
 - better UI
   - redesign interface?
     - can't reorder notes
-    - multiple workspaces
   - need better ergonomics
   - no taxonomy, no way to browse documents
   - no way to list staged changes (diff)

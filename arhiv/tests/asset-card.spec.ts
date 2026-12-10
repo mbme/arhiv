@@ -1,0 +1,106 @@
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { expect, test } from '@playwright/test';
+import type { APIRequest, APIResponse } from '../src/ui/dto';
+import { asset, assetFile, interceptRPCs, mockArhiv } from './arhiv-fixture';
+
+// Serve the file over HTTP so Chromium's download request can reach it outside page routing.
+const assetTest = test.extend<{ assetOrigin: string }>({
+  assetOrigin: async ({ page }, runTest) => {
+    const server = createServer((request, response) => {
+      if (request.url !== `/assets/${asset.id}`) {
+        response.writeHead(404).end();
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'image/svg+xml' }).end(assetFile);
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    try {
+      const assetOrigin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      await mockArhiv(page, assetOrigin);
+      await runTest(assetOrigin);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        });
+      });
+    }
+  },
+});
+
+assetTest('an asset can be previewed, renamed, and downloaded', async ({ page, assetOrigin }) => {
+  const filename = 'renamed.svg';
+  let saved = false;
+  await interceptRPCs(
+    page,
+    {
+      GetDocument: (route) => {
+        const request = route.request().postDataJSON() as APIRequest;
+        if (!saved || request.typeName !== 'GetDocument' || request.id !== asset.id) {
+          return route.fallback();
+        }
+        return route.fulfill({
+          json: {
+            ...asset,
+            typeName: 'GetDocument',
+            title: filename,
+            data: { ...asset.data, filename },
+            updatedAt: '2026-01-02T00:00:00Z',
+          } satisfies APIResponse,
+        });
+      },
+      SaveDocument: (route) => {
+        expect(route.request().postDataJSON()).toMatchObject({
+          id: asset.id,
+          lockKey: 'test-lock',
+          data: { filename },
+        });
+        saved = true;
+        return route.fulfill({ json: { typeName: 'SaveDocument' } satisfies APIResponse });
+      },
+    },
+    assetOrigin,
+  );
+
+  await page.goto(`${assetOrigin}/?id=${asset.id}`);
+  const card = page.getByRole('group', { name: asset.title, exact: true });
+  await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 16);
+  await card.getByRole('button', { name: 'More actions' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem', { name: 'Erase asset' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Clone asset' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  const locked = page.waitForResponse(
+    (response) =>
+      response.url() === `${assetOrigin}/api` &&
+      (response.request().postDataJSON() as APIRequest).typeName === 'LockDocument',
+  );
+  await card.getByRole('textbox', { name: /^filename/ }).fill(filename);
+  expect((await locked).ok()).toBe(true);
+
+  const unlocked = page.waitForResponse(
+    (response) =>
+      response.url() === `${assetOrigin}/api` &&
+      (response.request().postDataJSON() as APIRequest).typeName === 'UnlockDocument',
+  );
+  await card.getByRole('button', { name: 'Save', exact: true }).click();
+  expect((await unlocked).ok()).toBe(true);
+
+  const downloadReady = page.waitForEvent('download');
+  await page
+    .getByRole('group', { name: filename, exact: true })
+    .getByRole('link', { name: 'Download file' })
+    .click();
+  const download = await downloadReady;
+  expect(download.suggestedFilename()).toBe(filename);
+  expect(await readFile(await download.path(), 'utf8')).toBe(assetFile);
+});

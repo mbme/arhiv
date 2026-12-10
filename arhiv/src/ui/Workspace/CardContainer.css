@@ -1,7 +1,39 @@
 @layer components {
+  .workspace-search {
+    @apply var-bg-color var-form-border-color border;
+  }
+
+  @media (hover: hover) {
+    .workspace-list-row:not(:hover, :focus-within)
+      > .workspace-row-overflow:not([data-popup-open]) {
+      opacity: 0;
+    }
+  }
+
+  .workspace-shell {
+    @apply h-full flex flex-col;
+  }
+
+  .workspace-body {
+    @apply flex min-h-0 min-w-0 flex-1;
+  }
+
+  .workspace-rows {
+    @apply relative min-w-0 flex-1;
+  }
+
+  .modal-dialog.workspace-drawer {
+    @apply m-0 h-full max-h-none w-80 max-w-[90vw] self-start rounded-none;
+  }
+
   .workspace-cards {
-    @apply flex flex-row items-start gap-6 h-full pt-12 pb-2 pl-1 pr-4 md:px-8;
+    @apply absolute inset-0 flex flex-row items-start gap-6 pt-1 pb-2 pl-1 pr-4 md:px-8;
     @apply overflow-x-auto custom-scrollbar scroll-smooth snap-x snap-mandatory;
+
+    &[inert] {
+      /* Keep layout and scroll state while making every descendant non-interactive. */
+      opacity: 0;
+    }
   }
 
   .card-container {

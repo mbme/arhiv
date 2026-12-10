@@ -1,5 +1,5 @@
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createPortal } from 'react-dom';
 import { effect } from '@preact/signals-core';
 import { cx } from '../../../utils/index';
 import { createLink, createRefUrl } from '../../../utils/markup';
@@ -40,6 +40,11 @@ export function Editor({
   const defaultPreview = defaultValue.length > 0;
   const [preview, _setPreview] = useState(defaultPreview);
   const [showPicker, setShowPicker] = useState(false);
+  const [bottomPanelEl] = useState(() => document.createElement('div'));
+  const canInsertLink = !preview && !readonly && !disabled;
+  if (showPicker && !canInsertLink) {
+    setShowPicker(false);
+  }
 
   const fieldRef = useRef<HTMLVFormFieldElement<string> | null>(null);
   const markupRef = useRef<MarkupRef | null>(null);
@@ -93,28 +98,6 @@ export function Editor({
       return;
     }
 
-    const bottomPanelEl = document.createElement('div');
-    const bottomPanelRoot = createRoot(bottomPanelEl);
-    bottomPanelRoot.render(
-      <div className="flex gap-4 justify-end py-1 pr-1">
-        <IconButton
-          icon="link"
-          className="editor-btn"
-          onClick={() => {
-            setShowPicker(true);
-          }}
-        />
-
-        <IconButton
-          icon="eye"
-          className="editor-btn"
-          onClick={() => {
-            setPreview(true);
-          }}
-        />
-      </div>,
-    );
-
     const initialRefsCache = app.$refsCache.value;
     const editor = new CodemirrorEditor(fieldEl, fieldEl.value?.toString() ?? '', {
       onChange: () => {
@@ -145,7 +128,7 @@ export function Editor({
 
       editor.destroy();
     };
-  }, [preview, setPreview, app]);
+  }, [preview, bottomPanelEl, app]);
 
   useEffect(() => {
     const editor = editorRef.current;
@@ -154,7 +137,7 @@ export function Editor({
     }
 
     editor.setDisabled(disabled);
-    editor.setReadonly(readonly);
+    editor.setReadonly(readonly || disabled);
     editor.setPlaceholder(placeholder ?? '');
     editor.setDarkMode(theme === 'dark');
   }, [preview, disabled, readonly, placeholder, theme]);
@@ -238,7 +221,32 @@ export function Editor({
         />
       )}
 
-      {showPicker && (
+      {!preview &&
+        createPortal(
+          <div className="flex gap-4 justify-end py-1 pr-1">
+            <IconButton
+              icon="link"
+              aria-label="Insert document link"
+              className="editor-btn"
+              disabled={!canInsertLink}
+              onClick={() => {
+                setShowPicker(true);
+              }}
+            />
+
+            <IconButton
+              icon="eye"
+              aria-label="Preview Markdown"
+              className="editor-btn"
+              onClick={() => {
+                setPreview(true);
+              }}
+            />
+          </div>,
+          bottomPanelEl,
+        )}
+
+      {showPicker && canInsertLink && (
         <DocumentPicker
           onSelected={({ id, documentType, data }) => {
             editorRef.current?.replaceSelections((value) =>

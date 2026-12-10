@@ -5,7 +5,7 @@ import { useScrollHandler, useScrollRestoration } from '../utils/hooks';
 import { IconButton } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { FORM_VIEWPORT_CLASSNAME } from '../components/Form/Form';
-import { useCardContext } from './controller';
+import { useCardContext } from './CardsController';
 import { useCardTarget } from './cardTargets';
 
 type CardContainerProps = {

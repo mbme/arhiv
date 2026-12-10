@@ -92,7 +92,9 @@ export function useIsFormDirty(form: HTMLFormElement | undefined | null) {
 type FormProps = {
   className?: string;
   children: JSXChildren;
-  onSubmit: (values: JSONObj) => Promise<void> | void;
+  /** Return false when submission leaves the form dirty, such as after validation errors. */
+  // oxlint-disable-next-line typescript/no-invalid-void-type -- Sync and async handlers can both omit a result.
+  onSubmit: (values: JSONObj) => void | Promise<void | false>;
   onReset?: Callback;
   formRef?: React.Ref<HTMLFormElement>;
 };
@@ -131,8 +133,10 @@ export function Form({ className, children, onSubmit, onReset, formRef }: FormPr
         const form = e.currentTarget;
 
         // TODO readonly controls while submitting
-        void Promise.resolve(onSubmit(collectValues(e.currentTarget))).then(() => {
-          markFormDirty(form, false);
+        void Promise.resolve(onSubmit(collectValues(e.currentTarget))).then((result) => {
+          if (result !== false) {
+            markFormDirty(form, false);
+          }
         });
       }}
       onReset={(e) => {

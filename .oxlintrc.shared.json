@@ -1,10 +1,11 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "react"],
+  "plugins": ["typescript", "react", "import"],
   "categories": {
     "correctness": "off"
   },
   "rules": {
+    "import/first": "error",
     "constructor-super": "error",
     "for-direction": "error",
     "no-async-promise-executor": "error",

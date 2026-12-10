@@ -49,7 +49,7 @@ export function DocumentEditor({
 
   const showCollectionPicker = hasCollections || canAddCollections;
 
-  const submitDocument = async (data: JSONObj) => {
+  const submitDocument = async (data: JSONObj): Promise<false | undefined> => {
     const errors = await onSubmit(data, collections).catch((e: unknown) => ({
       documentErrors: [String(e)],
       fieldErrors: {},
@@ -58,10 +58,10 @@ export function DocumentEditor({
     if (errors) {
       setDocumentErrors(errors.documentErrors);
       setFieldErrors(errors.fieldErrors);
-    } else {
-      setDocumentErrors([]);
-      setFieldErrors({});
+      return false;
     }
+    setDocumentErrors([]);
+    setFieldErrors({});
   };
 
   const fields = getDataDescription(documentType).fields;
@@ -93,6 +93,7 @@ export function DocumentEditor({
             collectionTypes={collectionTypes}
             ids={collections}
             onChange={setCollections}
+            readonly={readonlyOverride}
           />
         )}
       </label>

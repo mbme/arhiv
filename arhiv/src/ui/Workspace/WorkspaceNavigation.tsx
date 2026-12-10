@@ -1,9 +1,10 @@
 import { useRef } from 'react';
 import { useFormatForDisplay, useHotkeys } from '@tanstack/react-hotkeys';
+import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { DropdownMenu } from '../components/DropdownMenu';
 import { OpenCard } from './cardTargets';
-import { CardId } from './controller';
+import { CardId } from './CardsController';
 
 const shortcuts = {
   search: { hotkey: 'Control+K', label: 'Search' },
@@ -17,23 +18,43 @@ function jumpToCard(card: HTMLElement) {
   card.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
-/** Jump to an open card without replacing it or disturbing its back stack. */
-export function OpenCardsMenu({ cards }: { cards: OpenCard[] }) {
+/** Jump to an open card or close the cards in the active workspace. */
+export function OpenCardsMenu({
+  cards,
+  onCloseCards,
+}: {
+  cards: OpenCard[];
+  onCloseCards: () => void;
+}) {
   const selected = useRef<CardId | null>(null);
 
   return (
     <DropdownMenu
-      icon="task-list"
+      trigger={
+        <Button
+          variant="quiet"
+          size="compact"
+          leadingIcon="panels-top-left"
+          title={`Open cards (${cards.length})`}
+        >
+          <span className="text-xs tabular-nums" aria-hidden="true">
+            {cards.length}
+          </span>
+        </Button>
+      }
       label="Open cards"
-      align="bottom-right"
-      options={cards.map(({ id, target }) => ({
-        key: id,
-        text: target?.title ?? 'Loading card…',
-        disabled: !target,
-        onClick: () => {
-          selected.current = id;
-        },
-      }))}
+      align="bottom-left"
+      options={[
+        ...cards.map(({ id, target }) => ({
+          key: id,
+          text: target?.title ?? 'Loading card…',
+          disabled: !target,
+          onClick: () => {
+            selected.current = id;
+          },
+        })),
+        { key: 'close-cards', text: 'Close cards', icon: 'x', onClick: onCloseCards },
+      ]}
       onOpenChangeComplete={(open) => {
         if (!open && selected.current) {
           const card = cards.find(({ id }) => id === selected.current)?.target?.element;

@@ -1,46 +1,52 @@
-import { type ComponentPropsWithoutRef, forwardRef, useRef } from 'react';
-import { Callback, cx, px } from '../utils/index';
-import { JSXChildren } from '../utils/jsx';
+import {
+  type ComponentPropsWithRef,
+  type ComponentPropsWithoutRef,
+  forwardRef,
+  useMemo,
+  useRef,
+} from 'react';
+import { cx, px } from '../utils/index';
+import { mergeRefs } from '../utils/jsx';
 import { Icon, IconVariant } from './Icon';
 
-export type ButtonVariant = 'simple' | 'primary' | 'text';
+export type ButtonVariant = 'simple' | 'primary' | 'text' | 'quiet';
 
-type ButtonProps = {
+type ButtonProps = ComponentPropsWithRef<'button'> & {
   variant: ButtonVariant;
-  className?: string;
-  onClick?: Callback;
   onHover?: (el: HTMLButtonElement) => void;
-  disabled?: boolean;
-  children: JSXChildren;
-  title?: string;
   busy?: boolean;
+  /** Replace the leading icon with the spinner while keeping the action label visible. */
+  keepLabelWhileBusy?: boolean;
   alarming?: boolean;
   leadingIcon?: IconVariant;
   trailingIcon?: IconVariant;
-  type?: 'button' | 'submit' | 'reset';
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'compact';
 };
 
+/** Render a native action button that can also serve as a composite control's trigger. */
 export function Button({
+  ref: outerRef,
   variant,
-  className = '',
-  onClick,
+  className,
+  onMouseOver,
   onHover,
   disabled,
   children,
-  title,
   busy,
+  keepLabelWhileBusy,
   alarming,
   leadingIcon,
   trailingIcon,
   type = 'button',
   size = 'md',
+  ...props
 }: ButtonProps) {
-  const ref = useRef<HTMLButtonElement>(null);
+  const innerRef = useRef<HTMLButtonElement>(null);
+  const ref = useMemo(() => mergeRefs(innerRef, outerRef), [outerRef]);
 
-  const el = ref.current;
+  const el = innerRef.current;
   if (el) {
-    if (busy && el.style.width.length === 0) {
+    if (busy && !keepLabelWhileBusy && el.style.width.length === 0) {
       el.style.width = px(el.offsetWidth);
     }
 
@@ -51,23 +57,27 @@ export function Button({
 
   return (
     <button
+      {...props}
       ref={ref}
       type={type}
       className={cx(className, getButtonVariantClasses(variant), {
         'btn-alarming': alarming,
         'is-busy': busy,
         'is-sm': size === 'sm',
+        'btn-compact': size === 'compact',
       })}
-      onClick={onClick}
-      onMouseOver={(e) => onHover?.(e.currentTarget)}
+      onMouseOver={(e) => {
+        onMouseOver?.(e);
+        onHover?.(e.currentTarget);
+      }}
       disabled={disabled || busy}
-      title={title}
+      aria-busy={busy || props['aria-busy']}
     >
-      {busy ? (
+      {busy && !keepLabelWhileBusy ? (
         <Icon variant="spinner" />
       ) : (
         <>
-          {leadingIcon && <Icon variant={leadingIcon} />}
+          {busy ? <Icon variant="spinner" /> : leadingIcon && <Icon variant={leadingIcon} />}
 
           {children}
 
@@ -80,7 +90,7 @@ export function Button({
 
 type IconButtonProps = Omit<ComponentPropsWithoutRef<'button'>, 'children'> & {
   icon: IconVariant;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'compact';
 };
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
   { className, icon, size = 'md', type = 'button', ...props },
@@ -90,7 +100,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     <button
       ref={ref}
       type={type}
-      className={cx(className, 'icon-btn', {
+      className={cx(className, size === 'compact' ? 'btn-compact btn-quiet' : 'icon-btn', {
         'p-1': size === 'sm',
         'p-3': size === 'md',
         'p-2': size === 'lg',
@@ -115,5 +125,6 @@ export function getButtonVariantClasses(variant: ButtonVariant): string {
     'btn btn-simple': variant === 'simple',
     'btn btn-primary': variant === 'primary',
     'btn btn-text': variant === 'text',
+    'btn btn-quiet': variant === 'quiet',
   });
 }

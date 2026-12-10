@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState } from 'react';
-import { Card, CardId } from './controller';
+import { Card, CardId } from './CardsController';
 
 type CardTarget = {
   title: string;

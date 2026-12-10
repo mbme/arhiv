@@ -4,8 +4,9 @@ import { DocumentData, DocumentId, DocumentType } from './dto';
 import { throttle } from './utils/index';
 import { RPC } from './utils/network';
 import { useSignal } from './utils/hooks';
-import { WorkspaceController } from './Workspace/controller';
+import { WorkspaceController } from './Workspace/WorkspaceController';
 import { DocumentChangeEvent } from './Workspace/documentChangeUtils';
+import { migrateLegacyWorkspaceStorage } from './Workspace/migrateLegacyWorkspaceStorage';
 
 export type Theme = 'light' | 'dark';
 
@@ -83,6 +84,7 @@ export class AppController {
   }
 }
 
+migrateLegacyWorkspaceStorage();
 export const appController = new AppController();
 
 const AppControllerContext = createContext(appController);

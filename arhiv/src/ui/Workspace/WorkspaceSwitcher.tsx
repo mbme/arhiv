@@ -3,7 +3,7 @@ import { Button, IconButton } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { DropdownMenu } from '../components/DropdownMenu';
 import { useAppController } from '../controller';
-import { useSessionState } from '../utils/hooks';
+import { useSessionState, useSignal } from '../utils/hooks';
 import { cx } from '../utils/index';
 import { NamedWorkspace } from './WorkspaceController';
 
@@ -145,6 +145,23 @@ export function WorkspaceSwitcher({ sidebar, ...list }: ListProps & { sidebar: W
 
 type WorkspaceDialog = { type: 'create' } | { type: 'rename' | 'remove'; item: NamedWorkspace };
 
+function WorkspaceCardCount({ item, id }: { item: NamedWorkspace; id: string }) {
+  const { length: count } = useSignal(item.controller.$cards);
+  return (
+    <>
+      <span
+        className="shrink-0 text-xs font-normal tabular-nums text-slate-600 dark:text-slate-300"
+        aria-hidden="true"
+      >
+        {count}
+      </span>
+      <span id={id} hidden>
+        {count} open {count === 1 ? 'card' : 'cards'}
+      </span>
+    </>
+  );
+}
+
 function WorkspaceList({ active, workspaces, onSelect }: ListProps & { onSelect?: () => void }) {
   const { workspace } = useAppController();
   const [dialog, setDialog] = useState<WorkspaceDialog | null>(null);
@@ -176,6 +193,7 @@ function WorkspaceList({ active, workspaces, onSelect }: ListProps & { onSelect?
       <ul className="flex flex-col gap-1">
         {workspaces.map((item) => {
           const current = item.id === active.id;
+          const countId = `workspace-card-count-${item.id}`;
           return (
             <li
               key={item.id}
@@ -190,9 +208,10 @@ function WorkspaceList({ active, workspaces, onSelect }: ListProps & { onSelect?
                 type="button"
                 title={item.name}
                 aria-current={current ? 'true' : undefined}
+                aria-describedby={countId}
                 data-dialog-autofocus={current ? '' : undefined}
                 className={cx(
-                  'flex min-h-10 min-w-0 flex-1 cursor-pointer items-center rounded-md px-2 text-left text-sm focus-visible:custom-focus',
+                  'flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-left text-sm focus-visible:custom-focus',
                   current && 'font-semibold',
                 )}
                 onClick={() => {
@@ -201,6 +220,7 @@ function WorkspaceList({ active, workspaces, onSelect }: ListProps & { onSelect?
                 }}
               >
                 <span className="truncate">{item.name}</span>
+                <WorkspaceCardCount item={item} id={countId} />
               </button>
               <DropdownMenu
                 label={`Manage ${item.name}`}

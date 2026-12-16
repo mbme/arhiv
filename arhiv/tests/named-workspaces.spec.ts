@@ -118,6 +118,11 @@ test('moving a card resets its reading position but keeps its back history and d
     { firstId: note.id, secondId: secondNote.id },
   );
   await page.goto(origin);
+  const sidebar = page.getByRole('complementary', { name: 'Workspaces' });
+  const generalRow = sidebar.getByRole('button', { name: 'General', exact: true });
+  const researchRow = sidebar.getByRole('button', { name: 'Research', exact: true });
+  await expect(generalRow.getByText('1', { exact: true })).toBeVisible();
+  await expect(researchRow.getByText('1', { exact: true })).toBeVisible();
   const card = page.getByRole('group', { name: secondNote.title, exact: true });
   await expect(card.getByText('Reading paragraph 1.', { exact: true })).toBeVisible();
   const menu = card.getByRole('button', { name: 'More actions' });
@@ -148,6 +153,9 @@ test('moving a card resets its reading position but keeps its back history and d
   await expect(page.getByText('Moved to Research', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Workspaces: General' })).toBeVisible();
   await expect(card).toHaveCount(0);
+  await expect(generalRow.getByText('0', { exact: true })).toBeVisible();
+  await expect(researchRow.getByText('2', { exact: true })).toBeVisible();
+  await expect(researchRow).toHaveAccessibleDescription('2 open cards');
 
   await page.reload();
   await expect(card).toHaveCount(0);
@@ -195,10 +203,11 @@ test.describe('touch workspace moves', () => {
       .tap();
     await expect(catalog).toHaveCount(0);
     await page.getByRole('button', { name: 'Workspaces: Research' }).click();
-    await page
+    const general = page
       .getByRole('dialog', { name: 'Workspaces', exact: true })
-      .getByRole('button', { name: 'General', exact: true })
-      .click();
+      .getByRole('button', { name: 'General', exact: true });
+    await expect(general.getByText('1', { exact: true })).toBeVisible();
+    await general.click();
     await expect(query).toHaveValue('example query');
     await settings.tap();
     await expect(onlyConflicts).toBeChecked();

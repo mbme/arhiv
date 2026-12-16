@@ -29,6 +29,23 @@ export type CatalogInfo = {
   documentTypes: DocumentType[];
 };
 
+function CatalogCover({ cover, documentType }: { cover?: DocumentId; documentType: DocumentType }) {
+  const [failed, setFailed] = useState(false);
+
+  return cover && !failed ? (
+    <img
+      src={getScaledImageUrl(cover, 64, 80)}
+      alt="cover"
+      className="pl-2"
+      onError={() => {
+        setFailed(true);
+      }}
+    />
+  ) : (
+    <DocumentIcon documentType={documentType} className="w-auto h-auto text-zinc-500" />
+  );
+}
+
 /** Load catalog results for either a workspace card or a document picker. */
 export function useCatalogResults(query: string, page: number, filter: Filter) {
   return useQuery(
@@ -92,14 +109,7 @@ export function Catalog({
     >
       <div className="flex gap-3">
         <div className="shrink-0 w-[64px] h-[80px]">
-          {item.cover ? (
-            <img src={getScaledImageUrl(item.cover, 64, 80)} alt="cover" className="pl-2" />
-          ) : (
-            <DocumentIcon
-              documentType={item.documentType}
-              className="w-auto h-auto text-zinc-500"
-            />
-          )}
+          <CatalogCover key={item.cover} cover={item.cover} documentType={item.documentType} />
         </div>
 
         <div className="grow">

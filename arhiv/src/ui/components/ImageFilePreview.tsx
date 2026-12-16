@@ -27,14 +27,14 @@ export function ImageFilePreview({ file, className }: Props) {
     return null;
   }
 
+  // Keep XML-based images in an image element, where scripts cannot run.
+  const canOpen = !file.type.endsWith('+xml');
+
   return (
     <img
       ref={setImage}
-      className={cx(className, 'cursor-pointer')}
-      onClick={(e) => {
-        const url = e.currentTarget.src;
-        window.open(url, '_blank');
-      }}
+      className={cx(className, canOpen && 'cursor-pointer')}
+      onClick={canOpen ? (e) => window.open(e.currentTarget.src, '_blank') : undefined}
     />
   );
 }

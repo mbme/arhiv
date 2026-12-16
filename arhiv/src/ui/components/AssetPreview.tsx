@@ -44,41 +44,20 @@ type AssetPreviewProps = {
   assetId: DocumentId;
   data: DocumentData;
 };
+/** Preview the asset without blocking access to the file when an image fails to load. */
 export function AssetPreview({ assetId, data }: AssetPreviewProps) {
-  const [showImageModal, setShowImageModal] = useState(false);
-
-  const size = data['size'] as number;
   const mediaType = data['media_type'] as string;
-
   const assetUrl = getAssetUrl(assetId);
 
   if (isImage(mediaType)) {
+    const previewUrl = getImageUrl(assetId, data['size'] as number);
     return (
-      <>
-        <button
-          type="button"
-          className="block mx-auto cursor-pointer"
-          aria-label="Open full-size image"
-          aria-haspopup="dialog"
-          onClick={() => {
-            setShowImageModal(true);
-          }}
-        >
-          <img src={getImageUrl(assetId, size)} alt="" decoding="async" className="max-h-96" />
-        </button>
-        {showImageModal && (
-          <Dialog
-            className="w-fit max-w-full"
-            title={data['filename'] as string}
-            buttons={<CopyImageButton assetUrl={assetUrl} />}
-            onHide={() => {
-              setShowImageModal(false);
-            }}
-          >
-            <img className="max-w-full mx-auto" src={assetUrl} alt="" />
-          </Dialog>
-        )}
-      </>
+      <ImageAssetPreview
+        key={previewUrl}
+        previewUrl={previewUrl}
+        assetUrl={assetUrl}
+        filename={data['filename'] as string}
+      />
     );
   }
 
@@ -87,6 +66,65 @@ export function AssetPreview({ assetId, data }: AssetPreviewProps) {
   }
 
   return null;
+}
+
+function ImageAssetPreview({
+  previewUrl,
+  assetUrl,
+  filename,
+}: {
+  previewUrl: string;
+  assetUrl: string;
+  filename: string;
+}) {
+  const [src, setSrc] = useState<string | null>(previewUrl);
+  const [showImageModal, setShowImageModal] = useState(false);
+
+  if (!src) {
+    return (
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+        <span className="var-placeholder-color">Preview unavailable</span>
+        <span className="break-anywhere">{filename}</span>
+      </span>
+    );
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="block mx-auto cursor-pointer"
+        aria-label="Open full-size image"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setShowImageModal(true);
+        }}
+      >
+        <img
+          key={src}
+          src={src}
+          alt=""
+          decoding="async"
+          className="max-h-96"
+          onError={() => {
+            setSrc(src === assetUrl ? null : assetUrl);
+          }}
+        />
+      </button>
+      {showImageModal && (
+        <Dialog
+          className="w-fit max-w-full"
+          title={filename}
+          buttons={<CopyImageButton assetUrl={assetUrl} />}
+          onHide={() => {
+            setShowImageModal(false);
+          }}
+        >
+          <img className="max-w-full mx-auto" src={assetUrl} alt="" />
+        </Dialog>
+      )}
+    </>
+  );
 }
 
 export function getImageUrl(assetId: DocumentId, size: number): string {

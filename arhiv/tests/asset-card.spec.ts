@@ -167,6 +167,75 @@ test('confirming asset creation refreshes the open catalog', async ({ page }) =>
   await expect(catalog.getByText(asset.title, { exact: true })).toBeVisible();
 });
 
+test('a failed catalog thumbnail shows the document icon without loading the original', async ({
+  page,
+}) => {
+  await mockArhiv(page);
+  await interceptRPCs(page, {
+    ListDocuments: (route) =>
+      route.fulfill({
+        json: {
+          typeName: 'ListDocuments',
+          documents: [{ ...asset, cover: asset.id }],
+          total: 1,
+          hasMore: false,
+        } satisfies APIResponse,
+      }),
+  });
+  let originalRequests = 0;
+  await page.route(`${origin}/assets/${asset.id}`, (route) => {
+    originalRequests++;
+    return route.fallback();
+  });
+  await page.route(`${origin}/assets/images/${asset.id}?*`, (route) =>
+    route.fulfill({ status: 500 }),
+  );
+  await page.goto(origin);
+  await page.getByRole('button', { name: 'Browse Arhiv' }).click();
+  await page.getByRole('menuitem', { name: 'Open catalog' }).click();
+  const catalog = page.getByRole('group', { name: 'Catalog', exact: true });
+  await expect(catalog.getByText(asset.title, { exact: true })).toBeVisible();
+  await expect(catalog.locator('.w-\\[64px\\] svg')).toBeVisible();
+  await expect(catalog.getByRole('img', { name: 'cover' })).toHaveCount(0);
+  expect(originalRequests).toBe(0);
+});
+
+for (const originalAvailable of [true, false]) {
+  test(`a failed asset thumbnail ${originalAvailable ? 'shows the original' : 'leaves the file downloadable'}`, async ({
+    page,
+  }) => {
+    await mockArhiv(page);
+    await interceptRPCs(page, {
+      GetDocument: (route) =>
+        route.fulfill({
+          json: {
+            ...asset,
+            typeName: 'GetDocument',
+            data: { ...asset.data, size: 1_000_000 },
+          } satisfies APIResponse,
+        }),
+    });
+    await page.route(`${origin}/assets/images/${asset.id}?*`, (route) =>
+      route.fulfill({ status: 500 }),
+    );
+    if (!originalAvailable) {
+      await page.route(`${origin}/assets/${asset.id}`, (route) => route.fulfill({ status: 404 }));
+    }
+    await page.goto(`${origin}/?id=${asset.id}`);
+    const card = page.getByRole('group', { name: asset.title, exact: true });
+    if (originalAvailable) {
+      await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 16);
+    } else {
+      await expect(card.getByText('Preview unavailable', { exact: true })).toBeVisible();
+      await expect(card.getByRole('button', { name: 'Open full-size image' })).toHaveCount(0);
+      await expect(card.getByRole('link', { name: 'Download file' })).toHaveAttribute(
+        'href',
+        `/assets/${asset.id}`,
+      );
+    }
+  });
+}
+
 for (const location of ['card', 'viewer'] as const) {
   test(`copies the full-resolution image from the ${location}`, async ({ page, context }) => {
     await mockArhiv(page);
@@ -215,6 +284,36 @@ for (const location of ['card', 'viewer'] as const) {
       }
     });
     expect(dimensions).toEqual([16, 16]);
+  });
+}
+
+for (const { filename, mime, payload, width } of [
+  {
+    filename: 'pasted-image.png',
+    mime: 'image/png',
+    payload:
+      ';base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
+    width: 1,
+  },
+  {
+    filename: 'pasted-image.svg',
+    mime: 'image/svg+xml',
+    payload: `,${encodeURIComponent(assetFile)}`,
+    width: 16,
+  },
+]) {
+  test(`pasting a ${mime} data URL previews it in the upload dialog`, async ({ page, context }) => {
+    await mockArhiv(page);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    await page.goto(origin);
+    await expect(page.getByText('Search or create a document to get started.')).toBeVisible();
+
+    await page.evaluate((text) => navigator.clipboard.writeText(text), `data:${mime}${payload}`);
+    await page.keyboard.press('Control+v');
+
+    const dialog = page.getByRole('dialog', { name: 'Upload an image' });
+    await expect(dialog.getByText(`${filename} [${mime}]`, { exact: false })).toBeVisible();
+    await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', width);
   });
 }
 

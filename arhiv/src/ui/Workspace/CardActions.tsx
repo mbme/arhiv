@@ -15,10 +15,11 @@ export function CardActions({ menuOptions = [] }: { menuOptions?: DropdownOption
   const destinations = useSignal(workspace.$state).workspaces.filter(
     (item) => item.controller !== controller,
   );
+  const showMoveAction = card.variant !== 'review-list' && destinations.length > 0;
   const moveRequested = useRef(false);
   const [showMovePicker, setShowMovePicker] = useState(false);
   const options: DropdownOptions = [
-    destinations.length > 0 && {
+    showMoveAction && {
       key: 'move-to-workspace',
       text: card.locked ? 'Move to workspace… (save or cancel edits first)' : 'Move to workspace…',
       icon: 'arrow-right',

@@ -158,10 +158,14 @@ export function WorkspaceHeader({
         <OutdatedChecker />
         <ConflictsButton
           onClick={() => {
-            active.controller.open({ variant: 'catalog', onlyConflicts: true });
+            active.controller.open({ variant: 'review-list', queue: 'conflicts' });
           }}
         />
-        <CommitButton />
+        <CommitButton
+          onShowStagedChanges={() => {
+            active.controller.open({ variant: 'review-list', queue: 'staged' });
+          }}
+        />
         {appMenu}
       </div>
 

@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::{assets::materialize_asset_urls, server::media::generate_qrcode_svg};
 use baza::{
-    DocumentExpert, Filter, StagingError, ValidationError,
+    DocumentExpert, Filter, ListPage, StagingError, ValidationError,
     entities::{Document, DocumentType},
     markup::MarkupStr,
     schema::DataSchema,
@@ -17,8 +17,8 @@ use baza_common::{
 
 use crate::CacheUnlockResult;
 use crate::ui::dto::{
-    APIRequest, APIResponse, DirEntry, DocumentBackref, GetDocumentsResult, ListDocumentsResult,
-    SaveDocumentErrors, UnlockArhivOutcome,
+    APIRequest, APIResponse, DirEntry, DocumentBackref, DocumentListPage, GetDocumentsResult,
+    ListDocumentsResult, ReviewQueue, SaveDocumentErrors, UnlockArhivOutcome,
 };
 
 use super::ServerContext;
@@ -41,36 +41,21 @@ pub async fn handle_api_request(ctx: &ServerContext, request: APIRequest) -> Res
                 only_conflicts,
             };
 
-            let document_expert = arhiv.baza.get_document_expert();
-
             let baza = arhiv.baza.open()?;
             let page = baza.list_documents(&filter)?;
-
-            let documents = page
-                .items
-                .into_iter()
-                .map(|head| {
-                    let doc = head.get_single_document();
-
-                    let asset_id = document_expert.get_cover_asset_id(doc)?;
-
-                    Ok(ListDocumentsResult {
-                        title: document_expert.get_title(&doc.document_type, &doc.data)?,
-                        cover: asset_id,
-                        id: doc.id.clone(),
-                        document_type: doc.document_type.clone().into(),
-                        updated_at: doc.updated_at,
-                        data: doc.data.clone(),
-                        has_conflict: head.is_conflict(),
-                    })
-                })
-                .collect::<Result<_>>()?;
-
-            APIResponse::ListDocuments {
-                has_more: page.has_more,
-                documents,
-                total: page.total,
-            }
+            APIResponse::ListDocuments(document_list_page(page, &arhiv.baza.get_document_expert())?)
+        }
+        APIRequest::ListReviewDocuments { queue, page } => {
+            let queue = match queue {
+                ReviewQueue::Staged => baza::ReviewQueue::Staged,
+                ReviewQueue::Conflicts => baza::ReviewQueue::Conflicts,
+            };
+            let baza = arhiv.baza.open()?;
+            let page = baza.list_review_documents(queue, page);
+            APIResponse::ListReviewDocuments(document_list_page(
+                page,
+                &arhiv.baza.get_document_expert(),
+            )?)
         }
         APIRequest::GetDocuments {
             ids,
@@ -403,6 +388,31 @@ pub async fn handle_api_request(ctx: &ServerContext, request: APIRequest) -> Res
     };
 
     Ok(response)
+}
+
+fn document_list_page(page: ListPage<'_>, expert: &DocumentExpert<'_>) -> Result<DocumentListPage> {
+    let documents = page
+        .items
+        .into_iter()
+        .map(|head| {
+            let doc = head.get_single_document();
+            Ok(ListDocumentsResult {
+                title: expert.get_title(&doc.document_type, &doc.data)?,
+                cover: expert.get_cover_asset_id(doc)?,
+                id: doc.id.clone(),
+                document_type: doc.document_type.clone().into(),
+                updated_at: doc.updated_at,
+                data: doc.data.clone(),
+                has_conflict: head.is_conflict(),
+            })
+        })
+        .collect::<Result<_>>()?;
+
+    Ok(DocumentListPage {
+        documents,
+        has_more: page.has_more,
+        total: page.total,
+    })
 }
 
 impl From<ValidationError> for SaveDocumentErrors {

@@ -1,6 +1,9 @@
 import { JSONObj, NominalType, Obj } from './utils/index';
 import { DataSchema } from './utils/schema';
 
+/** Archive-wide review queues exposed by the UI API. */
+export type ReviewKind = 'staged' | 'conflicts';
+
 export type APIRequest =
   | {
       typeName: 'ListDocuments';
@@ -8,6 +11,11 @@ export type APIRequest =
       query: string;
       page: number;
       onlyConflicts: boolean;
+    }
+  | {
+      typeName: 'ListReviewDocuments';
+      queue: ReviewKind;
+      page: number;
     }
   | {
       typeName: 'GetDocuments';
@@ -96,13 +104,16 @@ export type APIRequest =
       typeName: 'CountConflicts';
     };
 
+/** Shared page payload for catalog and review document lists. */
+export type DocumentListPage = {
+  documents: ListDocumentsResult[];
+  hasMore: boolean;
+  total: number;
+};
+
 export type APIResponse =
-  | {
-      typeName: 'ListDocuments';
-      documents: ListDocumentsResult[];
-      hasMore: boolean;
-      total: number;
-    }
+  | ({ typeName: 'ListDocuments' } & DocumentListPage)
+  | ({ typeName: 'ListReviewDocuments' } & DocumentListPage)
   | {
       typeName: 'GetDocuments';
       documents: GetDocumentsResult[];

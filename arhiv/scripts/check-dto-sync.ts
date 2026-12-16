@@ -54,7 +54,7 @@ function extractRustVariants(source: string, enumName: string): Set<string> {
   const variants = new Set<string>();
 
   for (const line of block.split('\n')) {
-    const match = line.match(/^\s*([A-Za-z][A-Za-z0-9_]*)\s*(?:\{|,)/);
+    const match = line.match(/^ {4}([A-Za-z][A-Za-z0-9_]*)\s*(?:\{|\(|,)/);
     if (match) {
       const variant = match[1];
       if (variant) {

@@ -15,7 +15,7 @@ use baza_common::{FsTransaction, Timestamp, file_exists, get_file_name, get_medi
 use baza_storage::crypto::age::AgeKey;
 
 use crate::{
-    BazaInfo, BazaState, BazaStorage, DocumentHead, Filter, ListPage, Locks,
+    BazaInfo, BazaState, BazaStorage, DocumentHead, Filter, ListPage, Locks, ReviewQueue,
     baza_paths::BazaPaths,
     baza_storage::{STORAGE_VERSION, create_storage_patch},
     entities::{
@@ -301,6 +301,11 @@ impl Baza {
         log::info!("Listed documents in {:?}", duration);
 
         result
+    }
+
+    /// Lists matching review heads, including erasures, newest first.
+    pub fn list_review_documents(&self, queue: ReviewQueue, page: u8) -> ListPage<'_> {
+        self.state.list_review_documents(queue, page)
     }
 
     /// Reads all committed snapshots for one document from the encrypted storage history.

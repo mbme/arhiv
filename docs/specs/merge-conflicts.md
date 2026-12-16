@@ -147,7 +147,9 @@ API/UI flags conflict via `has_conflict` and conflict count endpoint:
 
 - list/get responses include `has_conflict`
 - `CountConflicts` returns the number of conflicted documents
-- catalog filter `onlyConflicts` supported
+- catalog filter `onlyConflicts` respects catalog document-type visibility
+- the archive-wide Merge conflicts list includes every conflicted head,
+  including staged erasures
 
 Refresh stages the automatic merge as described above. Manual edit/save of a
 conflicted document can also create a staged merge.
@@ -210,7 +212,10 @@ Auto-commit:
 - CLI `history <id>`, `snapshot get <id> <rev>`, and `revert <id> <rev>` expose committed snapshots for inspection and staged rollback.
 - CLI `diff conflict <id>` compares canonical document JSON data between
   conflict branches and the staged merge, when present.
-- UI header shows conflict count button and catalog can filter to conflicts.
+- The UI's conflict count button opens the archive-wide **Merge conflicts**
+  card. **Show staged changes** in the **Commit** menu opens a separate
+  archive-wide card. Both cards and the records they open stay in the current
+  workspace. The catalog also supports filtering to conflicts.
 - Document payloads expose `hasConflict`, `isStaged`, and `snapshotsCount` for troubleshooting.
 
 ## 11. Consistency and Idempotency

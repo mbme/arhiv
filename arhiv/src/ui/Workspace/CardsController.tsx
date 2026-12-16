@@ -1,7 +1,7 @@
 import { useEffect, createContext, useContext, startTransition } from 'react';
 import { signal } from '@preact/signals-core';
 import { newId, type NominalType } from '../utils/index';
-import { DocumentData, DocumentId, DocumentType } from '../dto';
+import { DocumentData, DocumentId, DocumentType, type ReviewKind } from '../dto';
 import { JSXChildren } from '../utils/jsx';
 import { useShallowMemo } from '../utils/hooks';
 
@@ -15,6 +15,11 @@ type CardVariant =
     }
   | {
       variant: 'status';
+    }
+  | {
+      variant: 'review-list';
+      queue: ReviewKind;
+      page?: number;
     }
   | {
       variant: 'new-document';

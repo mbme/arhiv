@@ -22,6 +22,14 @@ left list stays outside the scrolling cards when there's room and opens as a
 temporary drawer on narrow screens. Keep the current workspace name visible.
 Search and commit apply to the whole Arhiv.
 
+Open archive-wide lists as ordinary cards in the current named workspace.
+The chevron beside **Commit** opens a menu with **Show staged changes**. The
+conflict badge opens **Merge conflicts**. These lists show affected records
+rather than diffs.
+Selecting a record opens it alongside the list. To inspect a list in another
+workspace, reopen it there rather than moving the card. Keep inspection optional:
+**Commit** acts on all staged changes without requiring either list to be open.
+
 ## Put records before chrome
 
 In the [catalog](arhiv/src/ui/components/Catalog/Catalog.tsx), the title is the

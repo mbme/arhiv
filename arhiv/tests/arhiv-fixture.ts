@@ -86,6 +86,7 @@ const responses: Partial<Record<APIRequest['typeName'], APIResponse>> = {
     hasMore: false,
     total: 2,
   },
+  ListReviewDocuments: { typeName: 'ListReviewDocuments', documents: [], total: 0, hasMore: false },
   LockDocument: { typeName: 'LockDocument', lockKey: 'test-lock' as DocumentLockKey },
   UnlockDocument: { typeName: 'UnlockDocument' },
   ParseMarkup: {

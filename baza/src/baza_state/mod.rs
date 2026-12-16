@@ -25,7 +25,7 @@ mod state_file;
 pub use document_head::DocumentHead;
 use document_locks_file::DocumentLocksFile;
 pub use document_locks_file::Locks;
-pub use query::{Filter, ListPage};
+pub use query::{Filter, ListPage, ReviewQueue};
 
 use super::baza_paths::BazaPaths;
 

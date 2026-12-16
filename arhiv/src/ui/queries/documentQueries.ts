@@ -4,7 +4,7 @@ import {
   type QueryClient,
   type QueryFilters,
 } from '@tanstack/react-query';
-import type { APIRequest, DocumentDTO, DocumentId } from '../dto';
+import type { APIRequest, DocumentDTO, DocumentId, ReviewKind } from '../dto';
 import { rpc } from '../utils/network';
 
 const documentListsKey = ['documents', 'list'] as const;
@@ -19,6 +19,16 @@ export function catalogQuery(params: Omit<CatalogRequest, 'typeName'>) {
   return queryOptions({
     queryKey: [...documentListsKey, params],
     queryFn: ({ signal }) => rpc({ typeName: 'ListDocuments', ...params }, signal),
+    placeholderData: keepPreviousData,
+    refetchOnReconnect: true,
+  });
+}
+
+/** Loads a page of an archive-wide review queue under the document-list cache. */
+export function reviewListQuery(queue: ReviewKind, page = 0) {
+  return queryOptions({
+    queryKey: [...documentListsKey, 'review', queue, page],
+    queryFn: ({ signal }) => rpc({ typeName: 'ListReviewDocuments', queue, page }, signal),
     placeholderData: keepPreviousData,
     refetchOnReconnect: true,
   });

@@ -15,29 +15,20 @@ pub struct Filter {
 impl Filter {
     pub fn should_show_document(&self, head: &DocumentHead) -> bool {
         self.should_show_document_type(head.get_type())
-            && self.should_show_if_conflict(head.is_conflict())
+            && (!self.only_conflicts || head.is_conflict())
     }
 
     fn should_show_document_type(&self, document_type: &DocumentType) -> bool {
-        // we should ignore erased documents unless explicitly included in document_types
-        if document_type.is_erased() {
-            return self.document_types.contains(&DocumentType::erased());
-        }
-
-        if self.document_types.is_empty() {
-            return true;
-        }
-
         self.document_types.contains(document_type)
+            || (self.document_types.is_empty() && !document_type.is_erased())
     }
+}
 
-    fn should_show_if_conflict(&self, is_conflict: bool) -> bool {
-        if self.only_conflicts {
-            is_conflict
-        } else {
-            true
-        }
-    }
+/// Selects archive-wide review membership independently of catalog filters.
+#[derive(Clone, Copy, Debug)]
+pub enum ReviewQueue {
+    Staged,
+    Conflicts,
 }
 
 #[derive(Debug)]
@@ -50,31 +41,24 @@ pub struct ListPage<'d> {
 const PAGE_SIZE: usize = 10;
 
 impl BazaState {
-    pub fn list_documents(&self, filter: &Filter) -> Result<ListPage<'_>> {
-        let page_start = (filter.page as usize) * PAGE_SIZE;
+    pub(crate) fn list_review_documents(&self, queue: ReviewQueue, page: u8) -> ListPage<'_> {
+        let documents = self
+            .iter_documents()
+            .filter(|head| match queue {
+                ReviewQueue::Staged => head.is_staged(),
+                ReviewQueue::Conflicts => head.is_conflict(),
+            })
+            .collect();
+        paginate_by_updated_at(documents, page)
+    }
 
+    pub fn list_documents(&self, filter: &Filter) -> Result<ListPage<'_>> {
         if filter.query.trim().is_empty() {
-            let mut filtered_documents = self
+            let documents = self
                 .iter_documents()
                 .filter(|head| filter.should_show_document(head))
-                .collect::<Vec<_>>();
-
-            // sort by modification time
-            filtered_documents.sort_by(|a, b| b.get_updated_at().cmp(a.get_updated_at()));
-
-            let total = filtered_documents.len();
-            let page_end = page_start + PAGE_SIZE;
-            let paginated_documents = filtered_documents
-                .into_iter()
-                .skip(page_start)
-                .take(PAGE_SIZE)
-                .collect::<Vec<_>>();
-
-            Ok(ListPage {
-                has_more: page_end < total,
-                total,
-                items: paginated_documents,
-            })
+                .collect();
+            Ok(paginate_by_updated_at(documents, filter.page))
         } else {
             let results = self
                 .search
@@ -86,27 +70,30 @@ impl BazaState {
                 .filter(|doc| filter.should_show_document(doc))
                 .collect::<Vec<_>>();
 
-            let total = results.len();
-
-            let has_more = (page_start + PAGE_SIZE) < total;
-
-            let items = results
-                .into_iter()
-                .skip(page_start)
-                .take(PAGE_SIZE)
-                .collect::<Vec<_>>();
-
-            Ok(ListPage {
-                items,
-                has_more,
-                total,
-            })
+            Ok(paginate(results, filter.page))
         }
+    }
+}
+
+fn paginate_by_updated_at(mut documents: Vec<&DocumentHead>, page: u8) -> ListPage<'_> {
+    documents.sort_by(|a, b| b.get_updated_at().cmp(a.get_updated_at()));
+    paginate(documents, page)
+}
+
+fn paginate(documents: Vec<&DocumentHead>, page: u8) -> ListPage<'_> {
+    let start = usize::from(page) * PAGE_SIZE;
+    let total = documents.len();
+    ListPage {
+        items: documents.into_iter().skip(start).take(PAGE_SIZE).collect(),
+        has_more: start + PAGE_SIZE < total,
+        total,
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use serde_json::json;
 
     use crate::entities::{DocumentType, Id, new_document, new_empty_document};
@@ -267,5 +254,63 @@ mod tests {
             assert_eq!(result.items.len(), 1);
             assert!(result.items[0].is_conflict());
         }
+    }
+
+    #[test]
+    fn staged_queue_includes_creations_erasures_and_merges() -> Result<()> {
+        let mut state = BazaState::new_test_state();
+        let committed = new_empty_document().with_rev(json!({"a": 1}));
+        let to_erase = new_empty_document().with_rev(json!({"a": 1}));
+        let creation = new_empty_document();
+        let merge = new_empty_document().with_rev(json!({"a": 1}));
+        let other_branch = merge.clone().with_rev(json!({"b": 1}));
+        state.insert_snapshots(vec![
+            committed,
+            to_erase.clone(),
+            merge.clone(),
+            other_branch,
+        ]);
+
+        assert_eq!(state.list_review_documents(ReviewQueue::Staged, 0).total, 0);
+
+        state.stage_document(creation.clone(), &None)?;
+        state.erase_document(&to_erase.id)?;
+        state.stage_document(merge.clone(), &None)?;
+        let page = state.list_review_documents(ReviewQueue::Staged, 0);
+        let ids: HashSet<_> = page.items.iter().map(|head| head.get_id()).collect();
+        assert_eq!(ids, HashSet::from([&creation.id, &to_erase.id, &merge.id]));
+        assert_eq!(page.total, 3);
+
+        let page = state.list_review_documents(ReviewQueue::Conflicts, 0);
+        assert_eq!(page.total, 1);
+        assert_eq!(page.items[0].get_id(), &merge.id);
+
+        state.commit()?;
+        assert_eq!(state.list_review_documents(ReviewQueue::Staged, 0).total, 0);
+        assert_eq!(
+            state.list_review_documents(ReviewQueue::Conflicts, 0).total,
+            0
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn conflict_queue_includes_staged_erasures_without_changing_catalog_scope() -> Result<()> {
+        let mut state = BazaState::new_test_state();
+        let mut head = new_empty_document().with_rev(json!({"a": 1}));
+        state.insert_snapshots(vec![head.clone(), head.clone().with_rev(json!({"b": 1}))]);
+        head.erase();
+        state.stage_document(head.clone(), &None)?;
+
+        let review = state.list_review_documents(ReviewQueue::Conflicts, 0);
+        assert_eq!(review.total, 1);
+        assert_eq!(review.items[0].get_id(), &head.id);
+
+        let catalog = state.list_documents(&Filter {
+            only_conflicts: true,
+            ..Default::default()
+        })?;
+        assert_eq!(catalog.total, 0);
+        Ok(())
     }
 }

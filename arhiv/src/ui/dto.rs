@@ -19,6 +19,10 @@ pub enum APIRequest {
         page: u8,
         only_conflicts: bool,
     },
+    ListReviewDocuments {
+        queue: ReviewQueue,
+        page: u8,
+    },
     #[serde(rename_all = "camelCase")]
     GetDocuments {
         ids: Vec<Id>,
@@ -93,15 +97,28 @@ pub enum APIRequest {
     CountConflicts {},
 }
 
+/// Archive-wide review queues exposed by the UI API.
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub enum ReviewQueue {
+    Staged,
+    Conflicts,
+}
+
+/// Shared page payload for catalog and review document lists.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DocumentListPage {
+    pub documents: Vec<ListDocumentsResult>,
+    pub has_more: bool,
+    pub total: usize,
+}
+
 #[derive(Serialize)]
 #[serde(deny_unknown_fields, tag = "typeName")]
 pub enum APIResponse {
-    #[serde(rename_all = "camelCase")]
-    ListDocuments {
-        documents: Vec<ListDocumentsResult>,
-        has_more: bool,
-        total: usize,
-    },
+    ListDocuments(DocumentListPage),
+    ListReviewDocuments(DocumentListPage),
     GetDocuments {
         documents: Vec<GetDocumentsResult>,
     },
@@ -271,4 +288,32 @@ pub struct ArhivUIConfig<'a> {
 pub struct FileUploadResult {
     pub ids: Vec<Id>,
     pub error: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{APIResponse, DocumentListPage};
+
+    #[test]
+    fn document_pages_keep_the_same_wire_shape() {
+        let page = || DocumentListPage {
+            documents: vec![],
+            has_more: true,
+            total: 12,
+        };
+        for (type_name, response) in [
+            ("ListDocuments", APIResponse::ListDocuments(page())),
+            (
+                "ListReviewDocuments",
+                APIResponse::ListReviewDocuments(page()),
+            ),
+        ] {
+            assert_eq!(
+                serde_json::to_value(response).unwrap(),
+                json!({ "typeName": type_name, "documents": [], "hasMore": true, "total": 12 }),
+            );
+        }
+    }
 }

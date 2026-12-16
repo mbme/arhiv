@@ -21,6 +21,7 @@ import { ImagePasteHandler } from './ImagePasteHandler';
 import { CardContainer } from './CardContainer';
 import { useScrapedDataPasteHandler } from './useScrapedDataPasteHandler';
 import { DocumentsListCard } from './DocumentsListCard';
+import { ReviewListCard } from './ReviewListCard';
 import { workspaceScrollKey, type NamedWorkspace, type WorkspaceId } from './WorkspaceController';
 import {
   WorkspaceSwitcher,
@@ -152,6 +153,9 @@ function renderCard(card: Card) {
   switch (card.variant) {
     case 'catalog':
       return <CatalogCard />;
+
+    case 'review-list':
+      return <ReviewListCard />;
 
     case 'new-document':
       return <NewDocumentCard />;

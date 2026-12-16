@@ -4,7 +4,7 @@ import { dispatchDocumentChangeEvent } from '../../documentChanges';
 import { useUnsavedChangesWarning } from '../../utils/hooks';
 import { rpc } from '../../utils/network';
 import { Button } from '../../components/Button';
-import { DropdownMenu, DropdownOptions } from '../../components/DropdownMenu';
+import type { DropdownOptions } from '../../components/DropdownMenu';
 import { CardContainer } from '../CardContainer';
 import { useIsFormDirty } from '../../components/Form/Form';
 import { ProgressLocker } from '../../components/ProgressLocker';
@@ -57,25 +57,20 @@ export function EditableCard({
   return (
     <CardContainer
       skipBack={isDirty}
+      menuOptions={[
+        ...options,
+        {
+          text: `Erase ${document.documentType}`,
+          icon: 'erase-document',
+          alarming: true,
+          disabled: otherDraft,
+          onClick: () => {
+            setShowEraseConfirmation(true);
+          },
+        },
+      ]}
       leftToolbar={
         <>
-          <DropdownMenu
-            icon="dots-horizontal"
-            align="bottom-left"
-            options={[
-              ...options,
-              {
-                text: `Erase ${document.documentType}`,
-                icon: 'erase-document',
-                alarming: true,
-                disabled: otherDraft,
-                onClick: () => {
-                  setShowEraseConfirmation(true);
-                },
-              },
-            ]}
-          />
-
           {document.isStaged && STAGED_INDICATOR}
           {document.hasConflict && CONFLICT_INDICATOR}
         </>

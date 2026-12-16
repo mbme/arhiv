@@ -1,4 +1,4 @@
-import { computed, effect, signal } from '@preact/signals-core';
+import { batch, computed, effect, signal } from '@preact/signals-core';
 import { DocumentId } from '../dto';
 import { newId, type NominalType } from '../utils/index';
 import { storage } from '../utils/storage';
@@ -119,6 +119,30 @@ export class WorkspaceController {
         activeId === id && item === remaining[0] ? { ...item, visited: true } : item,
       ),
     };
+  }
+
+  /** Transfer an unlocked card and its stack without selecting the destination. */
+  moveCard(cardId: CardId, source: CardsController, destinationId: WorkspaceId) {
+    const { workspaces } = this.$state.value;
+    const destination = workspaces.find(({ id }) => id === destinationId)?.controller;
+    const sourceCards = source.$cards.value;
+    const card = sourceCards.find(({ id }) => id === cardId);
+    if (
+      !destination ||
+      destination === source ||
+      !workspaces.some(({ controller }) => controller === source) ||
+      !card ||
+      card.locked
+    ) {
+      return false;
+    }
+
+    batch(() => {
+      source.$cards.value = sourceCards.filter(({ id }) => id !== cardId);
+      // Mount in place without scrolling the destination row to the moved card.
+      destination.$cards.value = [...destination.$cards.value, { ...card, restored: true }];
+    });
+    return true;
   }
 
   /** A second local card may view a document but cannot edit over its live draft. */

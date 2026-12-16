@@ -51,7 +51,11 @@ test('startup restores the legacy card stack in General', async ({ page }) => {
   );
   await page.goto(origin);
   await expect(page.getByRole('button', { name: 'Workspaces: General' })).toBeVisible();
-  await expect(page.getByRole('group', { name: secondNote.title })).toBeVisible();
+  const restored = page.getByRole('group', { name: secondNote.title });
+  await restored.getByRole('button', { name: 'More actions' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Erase note' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Move to workspace/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Go back' }).click();
   await expect(page.getByRole('group', { name: note.title })).toBeVisible();
 });
@@ -69,6 +73,136 @@ test('named workspaces retain their own open cards and active selection on reloa
   await page.getByRole('button', { name: 'General', exact: true }).click();
   await expect(page.getByRole('group', { name: note.title })).toBeVisible();
   await expect(page.getByRole('group', { name: secondNote.title })).toHaveCount(0);
+});
+
+test('moving a card resets its reading position but keeps its back history and destination', async ({
+  page,
+}) => {
+  await page.addInitScript(
+    ({ firstId, secondId }) => {
+      if (localStorage.getItem('named-workspaces')) {
+        return;
+      }
+      localStorage.setItem(
+        'named-workspaces',
+        JSON.stringify({
+          activeId: 'general',
+          workspaces: [
+            {
+              id: 'general',
+              name: 'General',
+              cards: [
+                {
+                  id: 'front',
+                  variant: 'document',
+                  documentId: secondId,
+                  openTime: 2,
+                  previousCard: {
+                    id: 'back',
+                    variant: 'document',
+                    documentId: firstId,
+                    openTime: 1,
+                  },
+                },
+              ],
+            },
+            {
+              id: 'research',
+              name: 'Research',
+              cards: [{ id: 'copy', variant: 'document', documentId: secondId, openTime: 3 }],
+            },
+          ],
+        }),
+      );
+    },
+    { firstId: note.id, secondId: secondNote.id },
+  );
+  await page.goto(origin);
+  const card = page.getByRole('group', { name: secondNote.title, exact: true });
+  await expect(card.getByText('Reading paragraph 1.', { exact: true })).toBeVisible();
+  const menu = card.getByRole('button', { name: 'More actions' });
+  const openPicker = async () => {
+    await menu.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(
+      page.getByRole('menuitem', { name: 'Move to workspace…', exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press('Enter');
+  };
+  await openPicker();
+  const picker = page.getByRole('dialog', { name: 'Move to workspace' });
+  const research = picker.getByRole('button', { name: 'Research', exact: true });
+  await expect(research).toBeFocused();
+  await expect(picker.getByRole('button', { name: 'General', exact: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await openPicker();
+  await expect(research).toBeFocused();
+  const pane = page.locator('.workspace-cards:not([inert]) .card-content');
+  const sourceScroll = await pane.evaluate((element) => {
+    element.scrollTop = 450;
+    return element.scrollTop;
+  });
+  expect(sourceScroll).toBe(450);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Moved to Research', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Workspaces: General' })).toBeVisible();
+  await expect(card).toHaveCount(0);
+
+  await page.reload();
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: 'Research', exact: true }).click();
+  await expect(card).toHaveCount(2);
+  const moved = card.nth(1);
+  await expect(moved.getByText('Reading paragraph 1.', { exact: true })).toBeVisible();
+  await expect
+    .poll(() => moved.locator('.card-content').evaluate((element) => element.scrollTop))
+    .toBe(0);
+  await moved.getByRole('button', { name: 'Go back' }).click();
+  await expect(page.getByRole('group', { name: note.title, exact: true })).toBeVisible();
+  await expect(card).toHaveCount(1);
+});
+
+test.describe('touch workspace moves', () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 750 } });
+
+  test('moving a catalog preserves its query and filters on a phone', async ({ page }) => {
+    await page.goto(origin);
+    await page.getByRole('button', { name: 'Workspaces: General' }).click();
+    await createWorkspace(page, 'Research');
+    await page.getByRole('button', { name: 'Browse Arhiv' }).click();
+    await page.getByRole('menuitem', { name: 'Open catalog' }).click();
+    const catalog = page.getByRole('group', { name: 'Catalog', exact: true });
+    const query = catalog.getByRole('searchbox');
+    const settings = catalog.getByRole('button', { name: '', exact: true });
+    const onlyConflicts = catalog.getByRole('checkbox', { name: 'Only conflicts' });
+    await settings.tap();
+    await onlyConflicts.check();
+    const searched = page.waitForRequest((request) => {
+      if (request.url() !== `${origin}/api` || request.method() !== 'POST') {
+        return false;
+      }
+      const rpc = request.postDataJSON() as APIRequest;
+      return rpc.typeName === 'ListDocuments' && rpc.query === 'example query';
+    });
+    await query.fill('example query');
+    await searched;
+    await catalog.getByRole('button', { name: 'More actions' }).tap();
+    await page.getByRole('menuitem', { name: 'Move to workspace…', exact: true }).tap();
+    await page
+      .getByRole('dialog', { name: 'Move to workspace' })
+      .getByRole('button', { name: 'General', exact: true })
+      .tap();
+    await expect(catalog).toHaveCount(0);
+    await page.getByRole('button', { name: 'Workspaces: Research' }).click();
+    await page
+      .getByRole('dialog', { name: 'Workspaces', exact: true })
+      .getByRole('button', { name: 'General', exact: true })
+      .click();
+    await expect(query).toHaveValue('example query');
+    await settings.tap();
+    await expect(onlyConflicts).toBeChecked();
+  });
 });
 
 test('switching resumes reading and keeps an existing edit exclusive to its card', async ({
@@ -119,6 +253,12 @@ test('switching resumes reading and keeps an existing edit exclusive to its card
   await expect.poll(scrollTop).toBe(readingPosition);
   await expect(firstTitle).toHaveValue('Unfinished edit');
   expect(lockRequests).toEqual(['LockDocument']);
+  await first.getByRole('button', { name: 'More actions' }).click();
+  await expect(
+    page.getByRole('menuitem', { name: /Move to workspace.*save or cancel/i }),
+  ).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(firstTitle).toHaveValue('Unfinished edit');
   await first.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Research', exact: true }).click();
   await expect(firstTitle).toBeEditable();
@@ -438,6 +578,15 @@ test('the narrow drawer honors Back, and removing a workspace warns about new dr
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await drawer.getByRole('button', { name: 'Ideas', exact: true }).click();
   await expect(drawer).toBeHidden();
+  await expect(draft).toHaveValue('Half-written note');
+  await page
+    .getByRole('group', { name: 'New note' })
+    .getByRole('button', { name: 'More actions' })
+    .click();
+  await expect(
+    page.getByRole('menuitem', { name: /Move to workspace.*save or cancel/i }),
+  ).toBeDisabled();
+  await page.keyboard.press('Escape');
   await expect(draft).toHaveValue('Half-written note');
 
   await ideas.click();

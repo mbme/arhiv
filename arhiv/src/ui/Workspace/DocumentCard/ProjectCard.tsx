@@ -17,7 +17,7 @@ import { documentBatchQuery } from '../../queries/documentQueries';
 import { rpc } from '../../utils/network';
 import { CardContainer } from '../CardContainer';
 import { useCardContext } from '../CardsController';
-import { DropdownMenu, DropdownOptions } from '../../components/DropdownMenu';
+import type { DropdownOptions } from '../../components/DropdownMenu';
 import { ProgressLocker } from '../../components/ProgressLocker';
 import { Markup } from '../../components/Markup';
 import { Button, IconButton } from '../../components/Button';
@@ -200,9 +200,9 @@ export function ProjectCard({
 
   return (
     <CardContainer
+      menuOptions={options}
       leftToolbar={
         <>
-          <DropdownMenu icon="dots-horizontal" align="bottom-left" options={options} />
           {document.isStaged && STAGED_INDICATOR}
           {document.hasConflict && CONFLICT_INDICATOR}
         </>

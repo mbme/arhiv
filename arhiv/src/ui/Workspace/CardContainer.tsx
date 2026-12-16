@@ -5,13 +5,16 @@ import { JSXChildren } from '../utils/jsx';
 import { useScrollHandler, useScrollRestoration } from '../utils/hooks';
 import { IconButton } from '../components/Button';
 import { Icon } from '../components/Icon';
+import type { DropdownOptions } from '../components/DropdownMenu';
 import { QueryError } from '../components/QueryError';
 import { FORM_VIEWPORT_CLASSNAME } from '../components/Form/Form';
+import { CardActions } from './CardActions';
 import { useCardContext } from './CardsController';
 import { useCardTarget } from './cardTargets';
 
 type CardContainerProps = {
   children?: JSXChildren;
+  menuOptions?: DropdownOptions;
   leftToolbar?: JSXChildren;
   rightToolbar?: JSXChildren;
   title?: string;
@@ -29,6 +32,7 @@ type CardContainerProps = {
 };
 export function CardContainer({
   children,
+  menuOptions,
   leftToolbar,
   rightToolbar,
   title,
@@ -90,7 +94,10 @@ export function CardContainer({
       tabIndex={-1}
     >
       <div className="card-toolbar">
-        <div className="card-toolbar-left">{leftToolbar}</div>
+        <div className="card-toolbar-left">
+          <CardActions menuOptions={menuOptions} />
+          {leftToolbar}
+        </div>
         <div className="card-toolbar-title">{showTitle && title && (toolbarTitle ?? title)}</div>
         <div className="card-toolbar-right">
           {hasStackedCards && !skipBack && (

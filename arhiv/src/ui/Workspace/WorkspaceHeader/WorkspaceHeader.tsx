@@ -5,11 +5,12 @@ import { withoutItems } from '../../utils/index';
 import { Button, IconButton } from '../../components/Button';
 import { DocumentPicker } from '../../components/DocumentPicker';
 import { DropdownMenu } from '../../components/DropdownMenu';
+import { useAppController } from '../../controller';
 import type { CardsController } from '../CardsController';
 import { OpenCard } from '../cardTargets';
 import { NamedWorkspace } from '../WorkspaceController';
 import { OpenCardsDialog, useWorkspaceShortcuts } from '../WorkspaceNavigation';
-import { NewDocumentDialog } from './NewDocumentDialog';
+import { CreateDialog } from './CreateDialog';
 import { CommitButton } from './CommitButton';
 import { ConflictsButton } from './ConflictsButton';
 import { OutdatedChecker } from './OutdatedChecker';
@@ -33,9 +34,10 @@ export function WorkspaceHeader({
   workspaceButton: ReactNode;
   appMenu: ReactNode;
 }) {
+  const app = useAppController();
   // Results belong to the workspace that opened the dialog, even after a switch.
   const [searchTarget, setSearchTarget] = useState<CardsController | null>(null);
-  const [newDocumentTarget, setNewDocumentTarget] = useState<CardsController | null>(null);
+  const [createTarget, setCreateTarget] = useState<CardsController | null>(null);
   const [showOpenCards, setShowOpenCards] = useState(false);
 
   function openSearch() {
@@ -44,8 +46,8 @@ export function WorkspaceHeader({
     });
   }
 
-  function openNewDocument() {
-    setNewDocumentTarget(active.controller);
+  function openCreate() {
+    setCreateTarget(active.controller);
   }
 
   useWorkspaceShortcuts(workspace, openCards, {
@@ -54,9 +56,9 @@ export function WorkspaceHeader({
         openSearch();
       }
     },
-    newDocument: () => {
-      if (!newDocumentTarget) {
-        openNewDocument();
+    create: () => {
+      if (!createTarget) {
+        openCreate();
       }
     },
     openCards: () => {
@@ -142,10 +144,11 @@ export function WorkspaceHeader({
           variant="simple"
           size="compact"
           leadingIcon="plus"
-          title="New document (Ctrl+N)"
-          aria-label="New document"
+          title="New (Ctrl+N)"
+          aria-label="New"
+          aria-haspopup="dialog"
           aria-keyshortcuts="Control+N"
-          onClick={openNewDocument}
+          onClick={openCreate}
         >
           <span className="hidden sm:inline">New</span>
         </Button>
@@ -175,23 +178,27 @@ export function WorkspaceHeader({
         />
       )}
 
-      {newDocumentTarget && (
-        <NewDocumentDialog
+      {createTarget && (
+        <CreateDialog
           onNewDocument={(documentType) => {
-            setNewDocumentTarget(null);
-            newDocumentTarget.newDocument(documentType);
+            setCreateTarget(null);
+            createTarget.newDocument(documentType);
           }}
           onAssetCreated={(assets) => {
-            setNewDocumentTarget(null);
+            setCreateTarget(null);
 
             if (assets.length === 1) {
-              newDocumentTarget.openDocument(assets[0]!);
+              createTarget.openDocument(assets[0]!);
             } else {
-              newDocumentTarget.openDocumentsList('File upload results', assets);
+              createTarget.openDocumentsList('File upload results', assets);
             }
           }}
+          onNewWorkspace={(name) => {
+            setCreateTarget(null);
+            app.workspace.create(name);
+          }}
           onCancel={() => {
-            setNewDocumentTarget(null);
+            setCreateTarget(null);
           }}
         />
       )}

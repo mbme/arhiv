@@ -10,7 +10,7 @@ import { OpenCard } from './cardTargets';
 
 const shortcuts = {
   search: { hotkey: 'Control+K', label: 'Search' },
-  newDocument: { hotkey: 'Control+N', label: 'New document' },
+  create: { hotkey: 'Control+N', label: 'Open creation picker' },
   openCards: { hotkey: 'Control+O', label: 'Open cards' },
   previous: { hotkey: 'H', label: 'Previous open card' },
   next: { hotkey: 'L', label: 'Next open card' },
@@ -106,7 +106,7 @@ export function OpenCardsDialog({
 export function useWorkspaceShortcuts(
   workspace: HTMLElement | null,
   openCards: OpenCard[],
-  actions: { search: () => void; newDocument: () => void; openCards: () => void },
+  actions: { search: () => void; create: () => void; openCards: () => void },
 ) {
   const openDialog = (open: () => void) => (event: KeyboardEvent) => {
     event.preventDefault();
@@ -133,7 +133,7 @@ export function useWorkspaceShortcuts(
 
   const bindings = [
     { hotkey: shortcuts.search.hotkey, callback: openDialog(actions.search) },
-    { hotkey: shortcuts.newDocument.hotkey, callback: openDialog(actions.newDocument) },
+    { hotkey: shortcuts.create.hotkey, callback: openDialog(actions.create) },
     { hotkey: shortcuts.openCards.hotkey, callback: openDialog(actions.openCards) },
     {
       hotkey: shortcuts.previous.hotkey,

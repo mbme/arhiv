@@ -152,11 +152,11 @@ test('open cards and keyboard navigation preserve an unsaved edit', async ({ pag
   await expect(openCards).toBeHidden();
   await expect(openCardsButton).toBeFocused();
 
-  const newButton = page.getByRole('button', { name: 'New document', exact: true });
-  await expect(newButton).toHaveAttribute('title', 'New document (Ctrl+N)');
+  const newButton = page.getByRole('button', { name: 'New', exact: true });
+  await expect(newButton).toHaveAttribute('title', 'New (Ctrl+N)');
   await newButton.focus();
   await page.keyboard.press('Control+n');
-  const newDocument = page.getByRole('dialog', { name: 'Create new document' });
+  const newDocument = page.getByRole('dialog', { name: 'Create', exact: true });
   await expect(newDocument.getByRole('searchbox')).toBeFocused();
   await page.keyboard.press('l');
   await expect(newDocument.getByRole('searchbox')).toBeFocused();
@@ -188,8 +188,8 @@ test('card shortcuts work after reload and across workspace switches', async ({ 
   }
 
   await openNotes();
-  await page.getByRole('button', { name: 'New workspace', exact: true }).click();
-  const create = page.getByRole('dialog', { name: 'New workspace' });
+  await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
+  const create = page.getByRole('dialog', { name: 'Create workspace' });
   await create.getByRole('textbox', { name: 'Workspace name' }).fill('Research');
   await create.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Workspaces: Research' })).toBeVisible();

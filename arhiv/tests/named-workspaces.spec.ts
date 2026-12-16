@@ -22,8 +22,8 @@ async function findNote(page: Page, title: string) {
 }
 
 async function createWorkspace(page: Page, name: string) {
-  await page.getByRole('button', { name: 'New workspace', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'New workspace' });
+  await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create workspace' });
   await dialog.getByRole('textbox', { name: 'Workspace name' }).fill(name);
   await dialog.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(
@@ -73,6 +73,33 @@ test('named workspaces retain their own open cards and active selection on reloa
   await page.getByRole('button', { name: 'General', exact: true }).click();
   await expect(page.getByRole('group', { name: note.title })).toBeVisible();
   await expect(page.getByRole('group', { name: secondNote.title })).toHaveCount(0);
+});
+
+test('global New creates and selects a workspace with the sidebar closed', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 750 });
+  await page.goto(origin);
+  await findNote(page, note.title);
+  const newButton = page.getByRole('button', { name: 'New', exact: true });
+  await newButton.click();
+  const picker = page.getByRole('dialog', { name: 'Create', exact: true });
+  await picker.getByRole('searchbox').fill('workspace');
+  const option = picker.getByRole('button', { name: 'Create workspace', exact: true });
+  await option.click();
+
+  const naming = page.getByRole('dialog', { name: 'Create workspace' });
+  const name = naming.getByRole('textbox', { name: 'Workspace name' });
+  await expect(name).toBeFocused();
+  await naming.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(option).toBeFocused();
+  await option.click();
+  await name.fill('Research');
+  await naming.getByRole('button', { name: 'Create', exact: true }).click();
+
+  await expect(naming).toBeHidden();
+  await expect(picker).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Workspaces: Research' })).toBeVisible();
+  await expect(page.getByText('Search or create a document to get started.')).toBeVisible();
+  await expect(newButton).toBeFocused();
 });
 
 test('moving a card resets its reading position but keeps its back history and destination', async ({
@@ -567,7 +594,7 @@ test('the narrow drawer honors Back, and removing a workspace warns about new dr
   await expect(drawer).toBeHidden();
   await page.keyboard.press('Control+n');
   await page
-    .getByRole('dialog', { name: 'Create new document' })
+    .getByRole('dialog', { name: 'Create', exact: true })
     .getByText('note', { exact: true })
     .click();
   const draft = page.getByRole('textbox', { name: /^title/ });

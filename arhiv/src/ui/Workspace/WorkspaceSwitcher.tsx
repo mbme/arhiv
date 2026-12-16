@@ -6,6 +6,7 @@ import { useAppController } from '../controller';
 import { useSessionState, useSignal } from '../utils/hooks';
 import { cx } from '../utils/index';
 import { NamedWorkspace } from './WorkspaceController';
+import { WorkspaceNameDialog } from './WorkspaceNameDialog';
 
 // Leave space for the 39rem card, the sidebar, and the card-row gutters.
 const wideLayout = window.matchMedia('(min-width: 64rem)');
@@ -181,13 +182,13 @@ function WorkspaceList({ active, workspaces, onSelect }: ListProps & { onSelect?
           variant="quiet"
           size="compact"
           leadingIcon="plus"
-          aria-label="New workspace"
-          title="New workspace"
+          aria-label="Create workspace"
+          title="Create workspace"
           onClick={() => {
             setDialog({ type: 'create' });
           }}
         >
-          {onSelect && 'New workspace'}
+          {onSelect && 'Create workspace'}
         </Button>
       </div>
       <ul className="flex flex-col gap-1">
@@ -295,7 +296,7 @@ function WorkspaceList({ active, workspaces, onSelect }: ListProps & { onSelect?
       {(dialog?.type === 'create' || dialog?.type === 'rename') && (
         <WorkspaceNameDialog
           initialName={dialog.type === 'rename' ? dialog.item.name : ''}
-          title={dialog.type === 'rename' ? 'Rename workspace' : 'New workspace'}
+          title={dialog.type === 'rename' ? 'Rename workspace' : 'Create workspace'}
           onCancel={hide}
           onConfirm={(name) => {
             if (dialog.type === 'rename') {
@@ -309,52 +310,5 @@ function WorkspaceList({ active, workspaces, onSelect }: ListProps & { onSelect?
         />
       )}
     </>
-  );
-}
-
-function WorkspaceNameDialog({
-  initialName,
-  title,
-  onCancel,
-  onConfirm,
-}: {
-  initialName: string;
-  title: string;
-  onCancel: () => void;
-  onConfirm: (name: string) => void;
-}) {
-  const [name, setName] = useState(initialName);
-  return (
-    <Dialog title={title} onHide={onCancel}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (name.trim()) {
-            onConfirm(name.trim());
-          }
-        }}
-      >
-        <label className="flex flex-col gap-2">
-          Workspace name
-          <input
-            data-dialog-autofocus
-            className="rounded-sm border var-form-border-color px-3 py-2 focus-visible:custom-focus"
-            value={name}
-            onChange={(event) => {
-              setName(event.currentTarget.value);
-            }}
-            required
-          />
-        </label>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="simple" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={!name.trim()}>
-            {initialName ? 'Rename' : 'Create'}
-          </Button>
-        </div>
-      </form>
-    </Dialog>
   );
 }

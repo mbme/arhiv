@@ -9,6 +9,7 @@ import { IconVariant } from '../../components/Icon';
 import { SearchInput } from '../../components/SearchInput';
 import { FilePickerDialog } from '../../components/FilePicker/FilePickerDialog';
 import { FileUploadDialog } from '../../components/FileUploadDialog';
+import { WorkspaceNameDialog } from '../WorkspaceNameDialog';
 
 type Item = {
   name: string;
@@ -51,14 +52,17 @@ function ResultsSection({ heading, filter, items }: ResultsSectionProps) {
 type Props = {
   onNewDocument: (documentType: DocumentType) => void;
   onAssetCreated: (assets: DocumentId[]) => void;
+  onNewWorkspace: (name: string) => void;
   onCancel: () => void;
 };
 
-export function NewDocumentDialog({ onNewDocument, onAssetCreated, onCancel }: Props) {
+/** Pick a creation action from the global New button. */
+export function CreateDialog({ onNewDocument, onAssetCreated, onNewWorkspace, onCancel }: Props) {
   const [filter, setFilter] = useState('');
 
   const [showFilePickerDialog, setShowFilePickerDialog] = useState(false);
   const [showFileUploadDialog, setShowFileUploadDialog] = useState(false);
+  const [showWorkspaceNameDialog, setShowWorkspaceNameDialog] = useState(false);
 
   const { setRootEl } = useSelectionManager([filter]);
 
@@ -96,7 +100,7 @@ export function NewDocumentDialog({ onNewDocument, onAssetCreated, onCancel }: P
   }
 
   return (
-    <Dialog innerRef={setRootEl} onHide={onCancel} title="Create new document">
+    <Dialog innerRef={setRootEl} onHide={onCancel} title="Create">
       <SearchInput
         className="mb-8"
         autofocus="dialog"
@@ -124,6 +128,13 @@ export function NewDocumentDialog({ onNewDocument, onAssetCreated, onCancel }: P
                 setShowFileUploadDialog(true);
               },
             },
+            {
+              name: 'Create workspace',
+              leadingIcon: 'panel-left',
+              onClick: () => {
+                setShowWorkspaceNameDialog(true);
+              },
+            },
           ]}
         />
 
@@ -149,6 +160,16 @@ export function NewDocumentDialog({ onNewDocument, onAssetCreated, onCancel }: P
           }))}
         />
       </div>
+      {showWorkspaceNameDialog && (
+        <WorkspaceNameDialog
+          initialName=""
+          title="Create workspace"
+          onCancel={() => {
+            setShowWorkspaceNameDialog(false);
+          }}
+          onConfirm={onNewWorkspace}
+        />
+      )}
     </Dialog>
   );
 }

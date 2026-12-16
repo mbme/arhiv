@@ -88,8 +88,30 @@ java {
   }
 }
 
-def copyLicense = tasks.register("copyLicense", Copy) {
-  from rootProject.file("../LICENSE")
-  into layout.buildDirectory.dir("generated/licenseAssets")
+abstract class CopyLicenseAsset extends DefaultTask {
+  @InputFile
+  abstract RegularFileProperty getLicenseFile()
+
+  @OutputDirectory
+  abstract DirectoryProperty getOutputDirectory()
+
+  @javax.inject.Inject
+  abstract org.gradle.api.file.FileSystemOperations getFileSystemOperations()
+
+  @TaskAction
+  void copyLicense() {
+    fileSystemOperations.sync {
+      from licenseFile
+      into outputDirectory
+    }
+  }
 }
-android.sourceSets.main.assets.srcDir(copyLicense)
+
+androidComponents {
+  onVariants(selector().all()) { variant ->
+    def copyLicense = tasks.register("copy${variant.name.capitalize()}License", CopyLicenseAsset) {
+      licenseFile.set(rootProject.layout.projectDirectory.file("../LICENSE"))
+    }
+    variant.sources.assets.addGeneratedSourceDirectory(copyLicense) { it.outputDirectory }
+  }
+}

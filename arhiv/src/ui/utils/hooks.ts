@@ -346,13 +346,16 @@ export function useSignal<T>(signal: ReadonlySignal<T>): T {
   );
 }
 
-export function useClipboardPasteHandler(handler: (data: DataTransfer) => Promise<void> | void) {
+/** Listen for workspace-level paste, with access to the event for routing. */
+export function useClipboardPasteHandler(
+  handler: (data: DataTransfer, event: ClipboardEvent) => Promise<void> | void,
+) {
   const handlerRef = useLatestRef(handler);
 
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
       if (event.clipboardData?.items) {
-        void handlerRef.current(event.clipboardData);
+        void handlerRef.current(event.clipboardData, event);
       }
     };
 

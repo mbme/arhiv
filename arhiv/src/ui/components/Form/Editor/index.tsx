@@ -11,9 +11,11 @@ import { canPreview } from '../../AssetPreview';
 import { Markup, MarkupRef } from '../../Markup';
 import { IconButton } from '../../Button';
 import { DocumentPicker } from '../../DocumentPicker';
+import { useRequestImageUpload } from '../../ImageUploadDialog';
 import { CodemirrorEditor } from './CodemirrorEditor';
 import { createRefLinkPlugin, updateRefsCache } from './RefLinkPlugin';
 import { createBottomPanel } from './BottomPlanelPlugin';
+import { createImagePasteExtension } from './imagePasteExtension';
 
 type Props = {
   id?: string;
@@ -36,6 +38,7 @@ export function Editor({
   required,
 }: Props) {
   const app = useAppController();
+  const requestImageUpload = useRequestImageUpload();
 
   const defaultPreview = defaultValue.length > 0;
   const [preview, _setPreview] = useState(defaultPreview);
@@ -104,6 +107,7 @@ export function Editor({
         fieldEl.inputValue(editor.getValue());
       },
       extensions: [
+        requestImageUpload ? createImagePasteExtension(requestImageUpload) : [],
         createBottomPanel(bottomPanelEl),
         createRefLinkPlugin(initialRefsCache, (newRefs) => {
           void app.fetchRefs(newRefs);
@@ -128,7 +132,7 @@ export function Editor({
 
       editor.destroy();
     };
-  }, [preview, bottomPanelEl, app]);
+  }, [preview, bottomPanelEl, app, requestImageUpload]);
 
   useEffect(() => {
     const editor = editorRef.current;

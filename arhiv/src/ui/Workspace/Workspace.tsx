@@ -6,6 +6,7 @@ import { useAppController } from '../controller';
 import { RefClickHandlerContext } from '../components/Ref';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { QueryError } from '../components/QueryError';
+import { ImageUploadProvider } from '../components/ImageUploadDialog';
 import { Card, CardContextProvider, throwBadCardVariant } from './CardsController';
 import { RegisterCardTarget, useOpenCards } from './cardTargets';
 import { CatalogCard } from './CatalogCard';
@@ -79,22 +80,24 @@ export function Workspace() {
       <div className="workspace-body">
         <WorkspaceSwitcher sidebar={sidebar} active={active} workspaces={workspaces} />
         <div className="workspace-rows">
-          <RegisterCardTarget.Provider value={register}>
-            {/* Keep visited rows mounted so switching preserves live editors and scroll. */}
-            {workspaces
-              .filter(({ visited }) => visited)
-              .map((item) => (
-                <WorkspaceRow
-                  key={item.id}
-                  workspace={item}
-                  active={item.id === active.id}
-                  setActiveRow={setActiveRow}
-                />
-              ))}
-          </RegisterCardTarget.Provider>
+          <ImageUploadProvider>
+            <RegisterCardTarget.Provider value={register}>
+              {/* Keep visited rows mounted so switching preserves live editors and scroll. */}
+              {workspaces
+                .filter(({ visited }) => visited)
+                .map((item) => (
+                  <WorkspaceRow
+                    key={item.id}
+                    workspace={item}
+                    active={item.id === active.id}
+                    setActiveRow={setActiveRow}
+                  />
+                ))}
+            </RegisterCardTarget.Provider>
+            <ImagePasteHandler />
+          </ImageUploadProvider>
         </div>
       </div>
-      <ImagePasteHandler />
       {appDialog === 'key' && <ExportKeyDialog onCancel={closeAppDialog} />}
       {appDialog === 'shortcuts' && <WorkspaceShortcutsHelp onHide={closeAppDialog} />}
     </div>

@@ -1,3 +1,4 @@
+import { createContext, useCallback, useContext, useState } from 'react';
 import { DocumentId } from '../dto';
 import { Callback, formatBytes } from '../utils/index';
 import { useAsyncAction } from '../utils/hooks';
@@ -7,12 +8,56 @@ import { Button } from './Button';
 import { QueryError } from './QueryError';
 import { ImageFilePreview } from './ImageFilePreview';
 
-type Props = {
+type ImageUploadRequest = {
   file: File;
-  onSuccess: (id: DocumentId) => void;
-  onCancel: Callback;
+  actionLabel: string;
+  confirmDismissDuringUpload?: boolean;
+  onUploaded: (id: DocumentId) => void;
 };
-export function ImageUploadDialog({ file, onSuccess, onCancel }: Props) {
+
+/** Request a shared upload dialog and handle the asset ID at the paste destination. */
+export type RequestImageUpload = (request: ImageUploadRequest) => void;
+
+const ImageUploadContext = createContext<RequestImageUpload | null>(null);
+
+/** Host one image upload dialog for the paste targets in this workspace. */
+export function ImageUploadProvider({ children }: { children: React.ReactNode }) {
+  const [pending, setPending] = useState<ImageUploadRequest | null>(null);
+  const requestUpload = useCallback<RequestImageUpload>((request) => {
+    setPending((current) => current ?? request);
+  }, []);
+
+  return (
+    <ImageUploadContext.Provider value={requestUpload}>
+      {children}
+      {pending && (
+        <ImageUploadDialog
+          {...pending}
+          onUploaded={(id) => {
+            setPending((current) => (current === pending ? null : current));
+            pending.onUploaded(id);
+          }}
+          onCancel={() => {
+            setPending(null);
+          }}
+        />
+      )}
+    </ImageUploadContext.Provider>
+  );
+}
+
+/** Return the workspace upload capability when the caller is hosted in a workspace. */
+export function useRequestImageUpload() {
+  return useContext(ImageUploadContext);
+}
+
+function ImageUploadDialog({
+  file,
+  actionLabel,
+  confirmDismissDuringUpload,
+  onUploaded,
+  onCancel,
+}: ImageUploadRequest & { onCancel: Callback }) {
   const { error, inProgress, run } = useAsyncAction(
     async (abortSignal) => {
       const result = await uploadAssets([file], abortSignal);
@@ -22,22 +67,21 @@ export function ImageUploadDialog({ file, onSuccess, onCancel }: Props) {
 
       return result.ids[0]!;
     },
-    {
-      onSuccess(result) {
-        onSuccess(result);
-      },
-    },
+    { onSuccess: onUploaded },
   );
 
   const onHide = () => {
-    if (!inProgress || window.confirm('Image upload is in progress. Are you sure?')) {
+    if (
+      !inProgress ||
+      (confirmDismissDuringUpload && window.confirm('Image upload is in progress. Are you sure?'))
+    ) {
       onCancel();
     }
   };
 
   const buttons = (
     <Button type="button" variant="primary" busy={inProgress} onClick={run}>
-      Create asset
+      {actionLabel}
     </Button>
   );
 

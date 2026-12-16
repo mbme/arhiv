@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
 import type { APIRequest, APIResponse } from '../src/ui/dto';
-import { asset, assetFile, interceptRPCs, mockArhiv, origin } from './arhiv-fixture';
+import { asset, assetFile, interceptRPCs, mockArhiv, note, origin } from './arhiv-fixture';
 
 // Serve the file over HTTP so Chromium's download request can reach it outside page routing.
 const assetTest = test.extend<{ assetOrigin: string }>({
@@ -316,6 +316,78 @@ for (const { filename, mime, payload, width } of [
     await expect(dialog.locator('img')).toHaveJSProperty('naturalWidth', width);
   });
 }
+
+test('image paste respects editable fields and otherwise offers standalone upload', async ({
+  page,
+  context,
+}) => {
+  let uploads = 0;
+  await mockArhiv(page);
+  await page.route(`${origin}/assets`, (route) => {
+    uploads++;
+    return route.fulfill({ json: { ids: [asset.id] } });
+  });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+  await page.goto(`${origin}/?id=${note.id}`);
+  const card = page.getByRole('group', { name: note.title, exact: true });
+  const title = card.getByRole('textbox', { name: /^title/ });
+  const editor = card.locator('.cm-content');
+  const dialog = page.getByRole('dialog', { name: 'Upload an image' });
+  const dataUrl = `data:image/svg+xml,${encodeURIComponent(assetFile)}`;
+  await page.evaluate((text) => navigator.clipboard.writeText(text), dataUrl);
+
+  await title.selectText();
+  await page.keyboard.press('Control+v');
+  await expect(title).toHaveValue(dataUrl);
+  await expect(dialog).toHaveCount(0);
+
+  await page.evaluate(() => {
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    const readonlyInput = document.createElement('input');
+    readonlyInput.readOnly = true;
+    document.body.append(checkbox, readonlyInput);
+  });
+
+  for (const selector of ['body > input[type="checkbox"]', 'body > input[readonly]']) {
+    const input = page.locator(selector);
+    await input.focus();
+    await expect(input).toBeFocused();
+    await page.keyboard.press('Control+v');
+    await expect(dialog.getByRole('button', { name: 'Create asset' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close dialog' }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+
+  await editor.fill('before replace after');
+  await editor.press('Home');
+  await editor.press('Control+ArrowRight');
+  await editor.press('ArrowRight');
+  await editor.press('Control+Shift+ArrowRight');
+  await page.keyboard.press('Control+v');
+  await expect(dialog).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  await expect(editor).toHaveText('before replace after');
+  expect(uploads).toBe(0);
+
+  await expect(editor).toBeFocused();
+  await page.keyboard.press('Control+v');
+  await dialog.getByRole('button', { name: 'Attach and insert' }).click();
+  await expect(editor).toHaveText(`before ![replace](ref:${asset.id}) after`);
+  await expect(editor).toBeFocused();
+  const assetCard = page.getByRole('group', { name: asset.title, exact: true });
+  await expect(assetCard).toHaveCount(0);
+  expect(uploads).toBe(1);
+  await editor.press('Control+z');
+  await expect(editor).toHaveText('before replace after');
+
+  await card.getByRole('cell', { name: 'note', exact: true }).click();
+  await page.keyboard.press('Control+v');
+  await dialog.getByRole('button', { name: 'Create asset' }).click();
+  await expect(assetCard).toBeVisible();
+  await expect(editor).toHaveText('before replace after');
+  expect(uploads).toBe(2);
+});
 
 test('reports an unavailable image in a toast', async ({ page }) => {
   await mockArhiv(page);

@@ -166,3 +166,67 @@ test('confirming asset creation refreshes the open catalog', async ({ page }) =>
   await confirm.click();
   await expect(catalog.getByText(asset.title, { exact: true })).toBeVisible();
 });
+
+for (const location of ['card', 'viewer'] as const) {
+  test(`copies the full-resolution image from the ${location}`, async ({ page, context }) => {
+    await mockArhiv(page);
+    await interceptRPCs(page, {
+      GetDocument: (route) =>
+        route.fulfill({
+          json: {
+            ...asset,
+            typeName: 'GetDocument',
+            data: { ...asset.data, size: 1_000_000 },
+          } satisfies APIResponse,
+        }),
+    });
+    await page.route(`${origin}/assets/images/${asset.id}?*`, (route) =>
+      route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>',
+      }),
+    );
+    await page.goto(`${origin}/?id=${asset.id}`);
+    const card = page.getByRole('group', { name: asset.title, exact: true });
+    await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 4);
+
+    const surface = location === 'card' ? card : page.getByRole('dialog', { name: asset.title });
+    if (location === 'viewer') {
+      await card.getByRole('button', { name: 'Open full-size image' }).click();
+    }
+    const copy = surface.getByRole('button', { name: 'Copy image', exact: true });
+    await expect(copy).toBeVisible();
+    await copy.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Image copied', { exact: true })).toBeVisible();
+    await expect(surface.getByText('Image copied', { exact: true })).toHaveCount(0);
+    await context.grantPermissions(['clipboard-read'], { origin });
+    const dimensions = await page.evaluate(async () => {
+      const items = await navigator.clipboard.read();
+      const item = items.find((item) => item.types.includes('image/png'));
+      if (!item) {
+        return null;
+      }
+      const image = await createImageBitmap(await item.getType('image/png'));
+      try {
+        return [image.width, image.height];
+      } finally {
+        image.close();
+      }
+    });
+    expect(dimensions).toEqual([16, 16]);
+  });
+}
+
+test('reports an unavailable image in a toast', async ({ page }) => {
+  await mockArhiv(page);
+  await page.route(`${origin}/assets/${asset.id}`, (route) => route.fulfill({ status: 404 }));
+  await page.goto(`${origin}/?id=${asset.id}`);
+  const card = page.getByRole('group', { name: asset.title, exact: true });
+  const copy = card.getByRole('button', { name: 'Copy image', exact: true });
+  await copy.click();
+  const message = 'Could not copy image. Try downloading the file instead.';
+  await expect(page.getByText(message, { exact: true })).toBeVisible();
+  await expect(card.getByText(message, { exact: true })).toHaveCount(0);
+  await expect(copy).toBeEnabled();
+});

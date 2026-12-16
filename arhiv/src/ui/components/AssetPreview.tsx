@@ -7,6 +7,7 @@ import { Button } from './Button';
 import { AudioPlayer } from './AudioPlayer/AudioPlayer';
 import { RefClickHandlerContext } from './Ref';
 import { Dialog } from './Dialog';
+import { CopyImageButton } from './CopyImageButton';
 
 type AssetPreviewBlockProps = {
   documentId: DocumentId;
@@ -69,6 +70,7 @@ export function AssetPreview({ assetId, data }: AssetPreviewProps) {
           <Dialog
             className="w-fit max-w-full"
             title={data['filename'] as string}
+            buttons={<CopyImageButton assetUrl={assetUrl} />}
             onHide={() => {
               setShowImageModal(false);
             }}

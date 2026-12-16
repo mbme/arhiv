@@ -105,6 +105,7 @@ in that area:
 - Reuse Arhiv’s shared controls; if you need a new visual variant, add it to the shared component rather than styling a replacement in feature CSS. Prefer native HTML for simple UI controls. Use Base UI for composite controls that need managed focus, keyboard navigation, or popup positioning.
 - Use shadcn/ui as a reference for component patterns; keep Arhiv's own theme and shared component APIs.
 - Use Lucide for new generic UI icons. Keep document-type icon choices centralized in `arhiv/src/ui/components/DocumentIcon.tsx`.
+- Accessibility is not a supported product requirement and is a very low priority. Use the existing shared controls and interaction conventions; leave dedicated accessibility work and validation out of scope unless explicitly requested.
 
 ### Runtime and tooling
 

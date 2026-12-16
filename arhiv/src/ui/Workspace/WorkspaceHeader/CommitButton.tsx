@@ -30,10 +30,10 @@ export function CommitButton({ disabled }: CommitButtonProps) {
 
   return (
     <Button
-      variant="primary"
+      variant="simple"
       size="compact"
       className="font-medium"
-      leadingIcon={error ? 'error-triangle' : 'git-commit-horizontal'}
+      leadingIcon={error ? 'error-triangle' : 'save-all'}
       aria-label="Commit all staged changes"
       busy={inProgress}
       keepLabelWhileBusy
@@ -41,12 +41,7 @@ export function CommitButton({ disabled }: CommitButtonProps) {
       onClick={run}
       title={error ? 'Commit failed' : 'Commit all staged changes'}
     >
-      <span className="text-left leading-tight">
-        Commit
-        <span className="block text-xs font-normal">
-          All staged<span className="hidden sm:inline"> changes</span>
-        </span>
-      </span>
+      Commit
     </Button>
   );
 }

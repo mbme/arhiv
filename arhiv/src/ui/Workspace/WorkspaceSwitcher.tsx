@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button, IconButton } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { DropdownMenu } from '../components/DropdownMenu';
@@ -120,11 +120,7 @@ type ListProps = {
 };
 
 /** The same list is docked on wide screens and presented modally on narrow screens. */
-export function WorkspaceSwitcher({
-  sidebar,
-  footer,
-  ...list
-}: ListProps & { sidebar: WorkspaceSidebar; footer: ReactNode }) {
+export function WorkspaceSwitcher({ sidebar, ...list }: ListProps & { sidebar: WorkspaceSidebar }) {
   if (sidebar.docked) {
     return (
       <aside
@@ -134,7 +130,6 @@ export function WorkspaceSwitcher({
         <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
           <WorkspaceList {...list} />
         </div>
-        <div className="var-form-border-color shrink-0 border-t p-2">{footer}</div>
       </aside>
     );
   }

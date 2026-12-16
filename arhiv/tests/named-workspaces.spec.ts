@@ -455,7 +455,9 @@ test('renaming, collapsing, and resizing keep the active layout', async ({ page 
   await page.goto(origin);
   const sidebar = page.getByRole('complementary', { name: 'Workspaces' });
   const header = page.getByRole('navigation');
-  await expect(sidebar.getByRole('button', { name: 'Arhiv menu' })).toBeVisible();
+  const appMenu = header.getByRole('button', { name: 'Arhiv menu' });
+  await expect(appMenu).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: 'Arhiv menu' })).toHaveCount(0);
   await createWorkspace(page, 'Ideas');
   await findNote(page, note.title);
 
@@ -469,7 +471,7 @@ test('renaming, collapsing, and resizing keep the active layout', async ({ page 
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
   await trigger.click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  await expect(header.getByRole('button', { name: 'Arhiv menu' })).toBeVisible();
+  await expect(appMenu).toBeVisible();
   await expect(trigger).toBeFocused();
   await page.reload();
   await expect(sidebar).toBeHidden();
@@ -478,6 +480,7 @@ test('renaming, collapsing, and resizing keep the active layout', async ({ page 
 
   await page.setViewportSize({ width: 350, height: 700 });
   await expect(sidebar).toBeHidden();
+  await expect(appMenu).toBeInViewport();
   await expect(trigger).toHaveText('Research');
   await trigger.click();
   const drawer = page.getByRole('dialog', { name: 'Workspaces' });

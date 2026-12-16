@@ -62,7 +62,7 @@ test('commit keeps its label and is disabled while pending, then reports failure
     await commit.click();
     await expect(commit).toBeDisabled();
     await expect(commit).toHaveAttribute('aria-busy', 'true');
-    await expect(commit.getByText('All staged', { exact: false })).toBeVisible();
+    await expect(commit).toHaveText('Commit');
   } finally {
     finishCommit();
   }

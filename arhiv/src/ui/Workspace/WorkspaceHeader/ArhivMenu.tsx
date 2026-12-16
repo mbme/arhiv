@@ -1,15 +1,13 @@
 import { DropdownMenu } from '../../components/DropdownMenu';
-import { Button, IconButton } from '../../components/Button';
+import { Button } from '../../components/Button';
 import { useAppController } from '../../controller';
 import { rpc } from '../../utils/network';
 
-/** App-wide utilities live in the sidebar when docked and in the toolbar otherwise. */
+/** Open app-wide utilities from the workspace toolbar. */
 export function ArhivMenu({
-  docked,
   onShowShortcuts,
   onExportKey,
 }: {
-  docked: boolean;
   onShowShortcuts: () => void;
   onExportKey: () => void;
 }) {
@@ -18,22 +16,8 @@ export function ArhivMenu({
   return (
     <DropdownMenu
       label="Arhiv menu"
-      trigger={
-        docked ? (
-          <Button
-            variant="quiet"
-            size="compact"
-            leadingIcon="settings-2"
-            className="w-full justify-start"
-            title="Arhiv menu"
-          >
-            Arhiv menu
-          </Button>
-        ) : (
-          <IconButton size="compact" icon="ellipsis" title="Arhiv menu" />
-        )
-      }
-      align={docked ? 'bottom-left' : 'bottom-right'}
+      trigger={<Button variant="simple" size="compact" leadingIcon="more" title="Arhiv menu" />}
+      align="bottom-right"
       options={[
         {
           text: 'Toggle light/dark theme',

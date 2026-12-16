@@ -91,18 +91,20 @@ export function WorkspaceHeader({
       <div className="flex min-w-0 items-center gap-0.5 sm:mx-auto sm:w-full sm:max-w-md sm:gap-2">
         <div className="workspace-search flex min-w-0 items-stretch rounded-md sm:flex-1">
           <Button
-            variant="quiet"
+            variant="simple"
             size="compact"
             leadingIcon="search-outline"
-            className="rounded-r-none sm:min-w-0 sm:flex-1 sm:justify-start"
+            className="rounded-r-none sm:min-w-0 sm:flex-1 sm:justify-start sm:gap-2"
             aria-label="Search all Arhiv"
             title="Search all Arhiv (Ctrl+K)"
             onClick={openSearch}
           >
-            <span className="hidden min-w-0 truncate font-normal sm:inline">Search Arhiv</span>
+            <span className="var-text-heading-color relative top-px hidden min-w-0 truncate font-normal sm:inline">
+              Search Arhiv
+            </span>
             <kbd
               aria-hidden="true"
-              className="var-form-border-color ml-auto hidden shrink-0 rounded border px-1.5 py-0.5 text-xs md:inline"
+              className="var-form-border-color var-text-heading-color ml-auto hidden shrink-0 rounded border px-1.5 py-0.5 text-xs md:inline"
             >
               Ctrl K
             </kbd>
@@ -137,7 +139,7 @@ export function WorkspaceHeader({
           />
         </div>
         <Button
-          variant="quiet"
+          variant="simple"
           size="compact"
           leadingIcon="plus"
           title="New document (Ctrl+N)"

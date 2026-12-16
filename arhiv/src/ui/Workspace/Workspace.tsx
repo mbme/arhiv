@@ -36,7 +36,6 @@ export function Workspace() {
   const [activeRow, setActiveRow] = useState<ActiveRow | null>(null);
   const { openCards, register } = useOpenCards(useSignal(active.controller.$cards));
   const sidebar = useWorkspaceSidebar();
-  // Keep app dialogs open even if resizing moves their menu into or out of the sidebar.
   const [appDialog, setAppDialog] = useState<'shortcuts' | 'key' | null>(null);
   function closeAppDialog() {
     setAppDialog(null);
@@ -59,7 +58,6 @@ export function Workspace() {
 
   const appMenu = (
     <ArhivMenu
-      docked={sidebar.docked}
       onShowShortcuts={() => {
         setAppDialog('shortcuts');
       }}
@@ -76,15 +74,10 @@ export function Workspace() {
         openCards={openCards}
         active={active}
         workspaceButton={<WorkspaceSwitcherButton name={active.name} sidebar={sidebar} />}
-        appMenu={!sidebar.docked && appMenu}
+        appMenu={appMenu}
       />
       <div className="workspace-body">
-        <WorkspaceSwitcher
-          sidebar={sidebar}
-          active={active}
-          workspaces={workspaces}
-          footer={sidebar.docked && appMenu}
-        />
+        <WorkspaceSwitcher sidebar={sidebar} active={active} workspaces={workspaces} />
         <div className="workspace-rows">
           <RegisterCardTarget.Provider value={register}>
             {/* Keep visited rows mounted so switching preserves live editors and scroll. */}

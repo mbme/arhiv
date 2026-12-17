@@ -51,6 +51,8 @@ impl AgeKey {
         Ok(AgeKey::Key(identity))
     }
 
+    /// Generates a key for the X25519 recipient used by storage format v1.
+    #[expect(deprecated, reason = "Storage format v1 requires X25519 keys")]
     pub fn generate_age_x25519_key() -> Self {
         let identity = x25519::Identity::generate();
 

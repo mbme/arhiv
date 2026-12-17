@@ -22,7 +22,7 @@ ordermap.workspace = true
 baza-common = { path = "../baza-common" }
 
 flate2 = "1"
-age = { version = "0.12", features = ["armor"] }
+age = { version = "0.13", default-features = false, features = ["armor", "legacy"] }
 
 [dev-dependencies]
 criterion = "0.8"

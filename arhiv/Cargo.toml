@@ -33,7 +33,7 @@ tokio-util.workspace = true
 
 axum.workspace = true
 axum-extra.workspace = true
-axum-server = { version= "0.8", features = ["tls-rustls-no-provider"]}
+axum-server = { version= "0.9", features = ["tls-rustls-no-provider"]}
 
 include_dir = "0.7" # embed files into binary
 

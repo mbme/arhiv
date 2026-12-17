@@ -121,12 +121,12 @@ next tag after confirmation.
 A pushed tag runs `.github/workflows/release.yml`, which publishes:
 
 - the Linux CLI binary;
-- the Windows CLI binary; and
 - the signed Android APK; and
 - the combined license text (also bundled in the APK).
 
-The Android APK is distributed for sideloading. The Electron desktop wrapper is
-not published by the release workflow.
+The Android APK is distributed for sideloading. The Windows CLI can be built
+locally using the recipe above. The release workflow does not publish the
+Windows CLI or the Electron desktop wrapper.
 
 ## Optional development tools
 

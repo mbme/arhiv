@@ -17,7 +17,7 @@
   "author": "mbme",
   "license": "SEE LICENSE IN ../LICENSE",
   "devDependencies": {
-    "electron": "^43.3.0",
-    "esbuild": "^0.28.0"
+    "electron": "~44.12.2",
+    "esbuild": "^0.28.2"
   }
 }

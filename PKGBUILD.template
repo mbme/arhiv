@@ -8,7 +8,7 @@ arch=(x86_64)
 license=('LicenseRef-Arhiv-Apache-2.0-Commons-Clause-1.0')
 depends=(dbus)
 optdepends=(
-    'electron43: to run Arhiv desktop app'
+    'electron44: to run Arhiv desktop app'
 )
 makedepends=(git cargo lld nodejs pnpm)
 options=(!buildflags !debug) # some of the build flags seem to break linking with native libs sqlite & libwebp
